@@ -1,0 +1,83 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>
+    <RootNamespace>TrayTray.Settings</RootNamespace>
+    <AssemblyName>TrayTray.Settings</AssemblyName>
+    <Product>TrayTray</Product>
+    <AssemblyTitle>TrayTray Settings</AssemblyTitle>
+    <Company>TrayTray contributors</Company>
+    <Copyright>Copyright (c) 2026 sinmentis. MIT License.</Copyright>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <UseWinUI>true</UseWinUI>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Unpackaged, no WinAppSDK runtime installer needed. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <!-- Native AOT: no .NET runtime prerequisite, fast start. -->
+    <PublishAot>true</PublishAot>
+    <SelfContained>true</SelfContained>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <SatelliteResourceLanguages>en-US;zh-CN;ja-JP;es-ES;de-DE</SatelliteResourceLanguages>
+    <DefaultLanguage>en-US</DefaultLanguage>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>..\..\..\assets\traytray.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\..\assets\traytray.ico" Link="TrayTray.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Version comes from the repository VERSION file; TT_BUILD_META is set by tools\gen-version.cmd. -->
+  <PropertyGroup>
+    <TtVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\..\VERSION').Trim())</TtVersion>
+    <VersionPrefix>$([System.Text.RegularExpressions.Regex]::Match('$(TtVersion)', '^[0-9]+\.[0-9]+\.[0-9]+').Value)</VersionPrefix>
+    <VersionSuffix>$([System.Text.RegularExpressions.Regex]::Match('$(TtVersion)', '(?&lt;=^[^-+]*-)[^+]+').Value)</VersionSuffix>
+    <TT_BUILD_META Condition="'$(TT_BUILD_META)' == ''">local</TT_BUILD_META>
+    <InformationalVersion>$(TtVersion)+$(TT_BUILD_META)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+  </ItemGroup>
+  <!-- SDK 10.0.204 bundles runtime 10.0.8 (NU1903 advisory); ship the patched servicing release instead. -->
+  <!-- Keep only the WinUI resource folders for languages this UI ships (en, zh, ja, es, de). -->
+  <Target Name="PruneLanguageFolders" AfterTargets="Publish">
+    <ItemGroup>
+      <_LangDir Include="$([System.IO.Directory]::GetDirectories('$(PublishDir)'))" />
+      <_LangDirToDelete Include="@(_LangDir)"
+          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^[a-z]{2,3}(-[A-Za-z]+)*$')) and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^(en|zh|ja|es|de)(-|$)', RegexOptions.IgnoreCase))" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_LangDirToDelete)" />
+  </Target>
+  <!-- Stamp the version into the application manifest before the Windows App SDK merges it. -->
+  <Target Name="StampAppManifest" BeforeTargets="GetNewAppManifestValues">
+    <PropertyGroup>
+      <_TtManifestText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\app.manifest'))</_TtManifestText>
+      <_TtManifestText>$([System.Text.RegularExpressions.Regex]::Replace('$(_TtManifestText)', '(assemblyIdentity version=")[^"]*', '${1}$(VersionPrefix).0'))</_TtManifestText>
+      <ApplicationManifest>$(IntermediateOutputPath)app.manifest</ApplicationManifest>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(ApplicationManifest)" Lines="$([MSBuild]::Escape('$(_TtManifestText)'))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+  <!-- Windows App SDK components this app never uses (WebView2, push notifications, background tasks, restart agent). -->
+  <Target Name="PruneUnusedWindowsAppSdkFiles" AfterTargets="Publish">
+    <ItemGroup>
+      <_TtUnused Include="$(PublishDir)Microsoft.Web.WebView2.Core.dll;$(PublishDir)WebView2Loader.dll;$(PublishDir)RestartAgent.exe;$(PublishDir)PushNotificationsLongRunningTask.ProxyStub.dll;$(PublishDir)Microsoft.Windows.ApplicationModel.Background.UniversalBGTask.dll" />
+    </ItemGroup>
+    <Delete Files="@(_TtUnused)" />
+  </Target>
+  <Target Name="UsePatchedRuntime" BeforeTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <KnownFrameworkReference Update="@(KnownFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.NETCore.App' and '%(TargetFramework)' == 'net10.0'" LatestRuntimeFrameworkVersion="10.0.15" />
+      <KnownILCompilerPack Update="@(KnownILCompilerPack)" Condition="'%(TargetFramework)' == 'net10.0'" ILCompilerPackVersion="10.0.15" />
+    </ItemGroup>
+  </Target>
+</Project>

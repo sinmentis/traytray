@@ -1,0 +1,10 @@
+1222b0	public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CTaskBand::GetTaskbarHost(void)const
+1b9c4	public: long __cdecl TrayUI::_SetStuckMonitor(struct HMONITOR__ *)
+171f10	public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CSecondaryTaskBand::GetTaskbarHost(void)const
+ac1b4	public: int __cdecl TaskbarHost::FrameHeight(void)const
+38170	public: void __cdecl std::_Ref_count_base::_Decref(void)
+15a3a0	public: virtual struct HWND__ * __cdecl CSecondaryTray::GetTrayWindow(void)
+1d6630	const CSecondaryTaskBand::`vftable'{for `ITaskListWndSite'}
+ad400	public: virtual void __cdecl CSecondaryTray::InitModelAndHost(struct winrt::WindowsUdk::UI::Shell::TaskbarModel)
+1d2c28	const CTaskBand::`vftable'{for `ITaskListWndSite'}
+fe2c0	public: virtual void __cdecl TrayUI::StartTaskbar(void)

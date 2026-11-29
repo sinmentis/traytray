@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [2.2.0] - 2026-11-30
+
+### Fixed
+- Resolve symlinks in `ExePath()` so launching `traytray.exe` through a WinGet portable link still finds `traytray_shell.dll`, `settings\`, and `symbols\`.
+
+### Added
+- WinGet package installation support (`winget install sinmentis.TrayTray`).
+
+## [2.1.0] - 2026-11-30
+
+### Changed
+- Redesigned the application and active system tray icon in Windows 11 Fluent style (`assets/traytray.ico`).
+- Sped up CI and local builds: PR CI runs unit tests only (`build.cmd test`), C++ builds use parallel compilation (`/MP`) without duplicate core compilation, and release builds cache NuGet packages.
+
+## [2.0.0] - 2026-11-30
+
+### Added
+- Multi-language support across Settings UI and system tray menu/notifications: English (`en-US`), Simplified Chinese (`zh-CN`), Japanese (`ja-JP`), Spanish (`es-ES`), and German (`de-DE`). Follows the Windows display language automatically, or can be overridden via `--lang`.
+
+## [1.0.0] - 2026-11-30
+
+First stable release. Tested on Windows 11 build 26300.10075 (x64); see [docs/compatibility.md](docs/compatibility.md).
+
+### Added
+- Dedicated 1280×640 social preview image and full-resolution README screenshots for all Settings pages.
+
+### Changed
+- Promoted from `0.1.0` preview to `1.0.0`.
+
+## [0.1.0] - 2026-11-30
+
+First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [docs/compatibility.md](docs/compatibility.md).
+
+### Added
+- Show the notification area on selected monitors, inside their native taskbars.
+- Hide the notification area on the primary monitor while keeping its taskbar. At least one tray always stays visible.
+- Quick Settings, the IME switcher, the overflow area and tray menus open on the monitor that was clicked. Win+A follows the cursor.
+- Icon visibility management, synced both ways with Windows Settings. Includes an optional "Show all icons" policy that respects icons you hid.
+- Recovery: emergency hotkey (Ctrl+Alt+Shift+F12), `--restore`, crash-loop protection, automatic re-injection after Explorer restarts.
+- Settings window in English and Simplified Chinese.
+
+[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/sinmentis/traytray/releases/tag/v2.2.0
+[2.1.0]: https://github.com/sinmentis/traytray/releases/tag/v2.1.0
+[2.0.0]: https://github.com/sinmentis/traytray/releases/tag/v2.0.0
+[1.0.0]: https://github.com/sinmentis/traytray/releases/tag/v1.0.0
+[0.1.0]: https://github.com/sinmentis/traytray/releases/tag/v0.1.0
