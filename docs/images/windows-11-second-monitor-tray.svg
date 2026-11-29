@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" role="img" aria-labelledby="title desc">
+  <title id="title">One desktop, two taskbars</title>
+  <desc id="desc">Illustrated secondary-only layout. Both monitors have taskbars; only the second has notification icons and a clock.</desc>
+  <rect width="960" height="340" rx="22" fill="#102329"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="44" y="46" fill="#94e9cf" font-size="18" letter-spacing="3">TRAYTRAY / DISPLAY LAYOUT</text>
+    <g stroke="#65858a" stroke-width="2" fill="#203c45">
+      <rect x="44" y="76" width="408" height="178" rx="10"/>
+      <rect x="508" y="76" width="408" height="178" rx="10"/>
+    </g>
+    <path d="M56 228h384m80 0h384" stroke="#132b33" stroke-width="32"/>
+    <g fill="#85a6af">
+      <rect x="231" y="222" width="12" height="12" rx="3"/><rect x="250" y="222" width="12" height="12" rx="3"/>
+      <rect x="695" y="222" width="12" height="12" rx="3"/><rect x="714" y="222" width="12" height="12" rx="3"/>
+    </g>
+    <rect x="777" y="211" width="128" height="34" rx="8" fill="#94e9cf"/>
+    <path d="m788 231 5-5 5 5m8-5q8-7 16 0m-13 3q5-4 10 0" fill="none" stroke="#163c35" stroke-width="2.5"/>
+    <text x="839" y="234" font-size="17" fill="#163c35">10:24</text>
+    <g fill="#e1f1ef" font-size="23">
+      <text x="44" y="304">01 / Primary display</text>
+      <text x="508" y="304">02 / Second display</text>
+    </g>
+  </g>
+</svg>
