@@ -1,25 +1,33 @@
 # traytray_shell.dll — results
 
 Build: `src\shellhook\build.cmd` → `build\bin\traytray_shell.dll` (+ dev tool `build\bin\shelldev.exe`).
-Platform: Win11 Insider 26300.10075 x64, 2 monitors. Legend: ✅ runtime-verified on this build · 🟡 partial · ⚪ not run.
-"Offline" = `shelldev selftest`: renamed test processes (`explorer.exe`/`ShellHost.exe`/`other.exe`) load the DLL into
-themselves; real system DLLs (taskbar.dll, ControlCenter.dll, InputSwitch.dll) are hooked there, no shell process is touched.
+Platform: Win11 Insider 26300.10075 x64, 2 monitors (#1 primary 3840×2160 @144 dpi, #2 1920×1080 @96 dpi).
+Legend: ✅ runtime-verified on this build · 🟡 partial · ❌ fails · ⚪ not run.
+Runtime slot 2026-11-29 21:03–21:12: injected with tools\recovery `traytray-inject` (watchdog running, snapshot taken),
+ShellState written by `shelldev host`, Explorer pid 20816 the whole time (no restart, no crash), `--health` HEALTHY after.
+"Offline" = `shelldev selftest`: renamed test processes load the DLL into themselves (no shell process touched).
+Screenshots stay local (`%LOCALAPPDATA%\TrayTray\dev\ev`, personal screen content).
 
 | # | Capability | Result | Evidence / how |
 |---|---|---|---|
-| X1 | Refuse + self-unload on unexpected host | ✅ offline | selftest `[other]`: state Refused, module gone |
-| X2 | D1: required symbols from the cache for the loaded image identity, prologue/.pdata sanity, all-or-nothing | ✅ offline | taskbar.dll 10/10, ControlCenter.dll 4/4 resolved + detoured in test processes |
-| X3 | Unload on controller exit, hooks removed, prologues restored | ✅ offline | selftest: unload ≤ 0.3 s; patched bytes restored |
-| X4 | Unload on kill switch | ✅ offline (incidental) | another session signaled the kill switch during an early selftest; log `stopping: kill switch`, 13 hooks detached |
-| X5 | Mode Native ↔ Active | 🟡 offline | Native switch observed (ShellState written by the controller session); restore path only on a taskbar-less process |
-| Q1 | ShellHost: Quick Settings rect/work area/DPI answer the armed monitor; native when unarmed/expired; native after unload | ✅ offline | selftest `[shellhost]` calls the hooked `ControlCenterUtilities::GetPrimary*` directly |
-| I1 | IME: InputSwitch `ShowInputSwitch`/`ClickImeModeItem` detoured and restored | ✅ offline | selftest `[explorer]` |
-| E1 | Tray copy on MonShowTray monitors (rect match), click/menu/tooltip/updates/overflow | ⚪ | runtime slot pending |
-| E2 | Primary tray hidden in place; ≥1 tray guard; hot-plug fallback/restore | ⚪ | runtime slot pending |
-| Q2 | Copied control-center click → QS on that monitor; Win+A per D3 | ⚪ | runtime slot pending |
-| I2 | Copied IME left/right click → flyout/menu on that monitor | ⚪ | runtime slot pending |
-| P1 | Same-moment resource delta, WM_NULL p99 | ⚪ | runtime slot pending |
+| E1 | Tray copied on the monitor flagged MonShowTray (rect match): icons, IME 英/拼, network, volume; native clock kept | ✅ | UIA on Shell_SecondaryTrayWnd: 1 → 15 elements; screenshot; status ok, features TrayCopy/Overflow |
+| E1b | App icon right-click menu on the copy | ✅ | `#32768` at (3558,-242) on #2 |
+| E2 | Primary tray hidden in place (taskbar rect unchanged, clock stays), copy keeps IME/system icons | ✅ | screenshot; status primaryHidden=1, trays=1 |
+| E3 | ≥1 tray guard (tray=none + hidePrimary) | ✅ | primary back to 16 elements; status Degraded "primary tray kept visible: no usable copied tray" |
+| E4 | Mode Native ↔ Active | ✅ | native: secondary 1 element, primary 16; active again: 15 / hidden |
+| E5 | Hot-plug fallback/restore with rect-based selection | ⚪ | same mod path ✅ in S5 (index-based); not re-run (would move the user's windows) |
+| Q1 | Copied control-center click → Quick Settings on #2 | ✅ | ControlCenterWindow (3439,-1080) 384×1032, full #2 work area; also real user clicks during the slot |
+| Q2 | Win+A (D3): cursor on #2 → #2; cursor on #1, primary tray visible → native; primary hidden → first tray monitor (#2) | ✅ | hook log `cursor monitor shows the tray` / `first tray monitor` + window rects |
+| I1 | IME right click on the copy → IME mode menu on #2 | ✅ | menu 设置/显示语言栏/发送反馈 at the copied indicator (native call already uses the copy's coordinates) |
+| I2 | IME left click on the copied language icon → keyboard-layout flyout on #2 | ⚪ | slot result ❌ (Explorer uses `LanguageSystemTrayIconDataModel::TryShowInputSwitcher`, which does nothing for a copy); fix built (in-proc `IInputSwitchControl::ShowInputSwitch` on the copy's icon rect), awaiting a slot |
+| X1 | Kill switch → native restored, self-unload | ✅ | 0.4 s, secondary back to 1 element, HEALTHY, re-inject into the same Explorer works |
+| X2 | Controller exit → native restored, self-unload (explorer + ShellHost) | ✅ | 0.5 s, HEALTHY |
+| X3 | Refusal on unexpected host; D1 symbol resolution + prologue/.pdata sanity, all-or-nothing | ✅ offline + ✅ runtime | taskbar.dll 10/10, ControlCenter.dll 4/4 resolved on 26300 |
+| P1 | Same-moment delta (injected vs just unloaded) | ✅ | explorer private +0.0 MB, WS +0.3 MB, handles +4, threads +3; ShellHost private +0.2 MB, handles +11, threads +1 |
+| P2 | Taskbar WM_NULL (300 samples, injected) | ✅ | p99 0.32 ms primary / 0.29 ms secondary (target ≤ 2 ms) |
+| P3 | 30-min trend | ⚪ | |
 
 Known limitations (stated, not faked): Win+N opens on the primary (D3); legacy (non-v4) tray-app menus follow the cursor (D4);
-IME flyout redirect applies to mouse invocations on a copy (keyboard/touch-less invocations keep native placement);
-the primary clock/notification button stays visible when the primary tray is hidden (every taskbar has its own clock natively).
+with an empty overflow there is no chevron on any taskbar (native behavior); the primary clock stays visible when the primary
+tray is hidden (each taskbar has its own clock natively); some ShellHost.exe instances deny injection access (they don't host
+ControlCenter.dll; skip them).
