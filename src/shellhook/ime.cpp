@@ -1,154 +1,138 @@
-// explorer side: the copied IME/language indicator opens the keyboard-layout flyout (left click) and the IME
-// mode menu (right click) on its own monitor. Explorer's indicator calls InputSwitch.dll's IInputSwitchControl
-// with an anchor rect taken from the primary tray (spike S4: InputSwitch places the flyout with MonitorFromRect
-// on that anchor). We detour the two implementation functions, found through the vtable of a throwaway
-// CLSID_InputSwitchControl instance (no symbols needed), and move the anchor to the copied tray under the
-// cursor. Vtable layout from the public InputSwitch.dll PDB (26300): Init[3] SetCallback[4]
-// ShowInputSwitch(const RECT*)[5] ... ClickImeModeItem(int, POINT, const RECT*)[9].
-// Mouse invocations only: keyboard/touch-less invocations keep the native placement.
+// explorer side: the copied language indicator (拼/ENG) opens the keyboard-layout flyout on its own monitor.
+// Explorer's own indicator opens it through SystemTray!LanguageSystemTrayIconDataModel::TryShowInputSwitcher,
+// which does nothing for a copy (runtime finding, 26300). So a left press on a copied language icon
+// (detected in multi_tray_mod.cpp from the measured tray layout) asks this module to show the switcher itself:
+// CLSID_InputSwitchControl (InputSwitch.dll, in-proc COM), Init(2) + ShowInputSwitch(anchor on that monitor),
+// the call spike S4 verified out of process. Vtable layout from the public InputSwitch.dll PDB (26300):
+// Init[3] SetCallback[4] ShowInputSwitch(const RECT*)[5] ... ClickImeModeItem[9].
+// The IME mode menu (right click) needs nothing: the copy's native call already carries the copy's coordinates.
+// The worker is an STA thread created on demand; it owns the flyout window and exits after a minute idle.
 #include "windhawk_utils.h"
 
-#include <shellscalingapi.h>
-
 #include <atomic>
+#include <mutex>
 
 namespace tt::shell {
 
 namespace {
 
 const CLSID kClsidInputSwitchControl = {0xB9BC2A50, 0x43C3, 0x41AA, {0xA0, 0x86, 0x5D, 0xB1, 0x4E, 0x18, 0x4B, 0xAE}};
+constexpr int kClientType = 2;  // 0/1/4 => E_ACCESSDENIED (S4); 2 works
+constexpr UINT kMsgShow = WM_APP + 1;
+constexpr UINT_PTR kIdleTimer = 1;
+constexpr UINT kIdleMs = 60000;
 
-using ShowInputSwitch_t = HRESULT(STDMETHODCALLTYPE*)(void* self, const RECT* anchor);
-using ClickImeModeItem_t = HRESULT(STDMETHODCALLTYPE*)(void* self, int kind, POINT pt, const RECT* anchor);
-ShowInputSwitch_t Real_ShowInputSwitch;
-ClickImeModeItem_t Real_ClickImeModeItem;
+struct IInputSwitchControlVtbl {
+    HRESULT(STDMETHODCALLTYPE* QueryInterface)(void*, REFIID, void**);
+    ULONG(STDMETHODCALLTYPE* AddRef)(void*);
+    ULONG(STDMETHODCALLTYPE* Release)(void*);
+    HRESULT(STDMETHODCALLTYPE* Init)(void*, int clientType);
+    HRESULT(STDMETHODCALLTYPE* SetCallback)(void*, IUnknown*);
+    HRESULT(STDMETHODCALLTYPE* ShowInputSwitch)(void*, const RECT*);
+};
+struct IInputSwitchControl {
+    IInputSwitchControlVtbl* v;
+};
+
 std::atomic<bool> g_active{false};
+bool g_available;
+std::mutex g_workerMutex;
+HANDLE g_worker;
+DWORD g_workerId;
+HANDLE g_workerReady;
+std::mutex g_requestMutex;
+RECT g_requestRect;
 
-UINT AnchorDpi(POINT pt) {
-    struct Ctx {
-        POINT pt;
-        UINT dpi;
-    } ctx{pt, 96};
-    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR m, HDC, LPRECT r, LPARAM l) -> BOOL {
-        auto* c = reinterpret_cast<Ctx*>(l);
-        if (!PtInRect(r, c->pt)) return TRUE;
-        UINT x = 96, y = 96;
-        if (SUCCEEDED(GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &x, &y))) c->dpi = x;
-        return FALSE;
-    }, reinterpret_cast<LPARAM>(&ctx));
-    return ctx.dpi;
+DWORD WINAPI Worker(void*) {
+    TT_HOOK_GUARD();  // unload waits for this thread like for a hook call
+    MSG msg;
+    PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);  // create the queue before signaling ready
+    SetEvent(g_workerReady);
+    if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 0;
+    IInputSwitchControl* isc = nullptr;
+    HRESULT hr = CoCreateInstance(kClsidInputSwitchControl, nullptr, CLSCTX_INPROC_SERVER, IID_IUnknown,
+                                  reinterpret_cast<void**>(&isc));
+    if (SUCCEEDED(hr)) hr = isc->v->Init(isc, kClientType);
+    TT_LOG(L"input switcher worker started (hr=0x%08lX)", hr);
+    SetTimer(nullptr, kIdleTimer, kIdleMs, nullptr);
+    ULONGLONG lastUse = GetTickCount64();
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        if (msg.hwnd == nullptr && msg.message == kMsgShow) {
+            RECT r;
+            {
+                std::lock_guard lock(g_requestMutex);
+                r = g_requestRect;
+            }
+            HRESULT shown = SUCCEEDED(hr) ? isc->v->ShowInputSwitch(isc, &r) : hr;
+            lastUse = GetTickCount64();
+            TT_LOG(L"ShowInputSwitch([%ld,%ld,%ld,%ld]) hr=0x%08lX", r.left, r.top, r.right, r.bottom, shown);
+            continue;
+        }
+        if (msg.hwnd == nullptr && msg.message == WM_TIMER && GetTickCount64() - lastUse >= kIdleMs) break;
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    if (isc) isc->v->Release(isc);
+    CoUninitialize();
+    TT_LOG(L"input switcher worker stopped");
+    return 0;
 }
 
-// New anchor on the copied tray under the cursor: the original anchor's size (DPI-rescaled), centred on the
-// cursor and spanning the copied system-icon stack vertically.
-bool RetargetAnchor(const RECT* anchor, RECT* out, POINT* cursor) {
-    if (!g_active.load() || !anchor) return false;
-    POINT pt{};
-    if (!GetCursorPos(&pt)) return false;
-    RECT stack{}, target{};
-    UINT dpi = 96;
-    if (!TtFindCopiedSystemIconsAt(pt, &stack, &dpi, &target)) return false;
-    // Monitor APIs are redirected by the mod while a flyout context is armed, so classify the anchor by rect.
-    POINT center{(anchor->left + anchor->right) / 2, (anchor->top + anchor->bottom) / 2};
-    if (PtInRect(&target, center)) return false;
-    UINT srcDpi = AnchorDpi(center);
-    LONG w = MulDiv(anchor->right - anchor->left, static_cast<int>(dpi), static_cast<int>(srcDpi ? srcDpi : 96));
-    if (w <= 0 || w > stack.right - stack.left + 64) w = MulDiv(32, static_cast<int>(dpi), 96);
-    *out = {pt.x - w / 2, stack.top, pt.x - w / 2 + w, stack.bottom};
-    *cursor = pt;
+// Caller holds g_workerMutex.
+bool EnsureWorker() {
+    if (g_worker && WaitForSingleObject(g_worker, 0) == WAIT_TIMEOUT) return true;
+    if (g_worker) CloseHandle(g_worker);
+    g_workerReady = g_workerReady ? g_workerReady : CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    g_worker = CreateThread(nullptr, 0, Worker, nullptr, 0, &g_workerId);
+    if (!g_worker) return false;
+    WaitForSingleObject(g_workerReady, 2000);
     return true;
 }
 
-HRESULT STDMETHODCALLTYPE Hook_ShowInputSwitch(void* self, const RECT* anchor) {
-    TT_HOOK_GUARD();
-    RECT moved;
-    POINT cursor;
-    if (RetargetAnchor(anchor, &moved, &cursor)) {
-        TT_LOG(L"IME flyout anchor [%ld,%ld,%ld,%ld] -> [%ld,%ld,%ld,%ld]", anchor->left, anchor->top, anchor->right,
-               anchor->bottom, moved.left, moved.top, moved.right, moved.bottom);
-        return Real_ShowInputSwitch(self, &moved);
-    }
-    Wh_Log(L"IME flyout native anchor=%p", anchor);
-    return Real_ShowInputSwitch(self, anchor);
-}
-
-HRESULT STDMETHODCALLTYPE Hook_ClickImeModeItem(void* self, int kind, POINT pt, const RECT* anchor) {
-    TT_HOOK_GUARD();
-    RECT moved;
-    POINT cursor;
-    if (RetargetAnchor(anchor, &moved, &cursor)) {
-        TT_LOG(L"IME mode item kind=%d pt=(%ld,%ld) anchor [%ld,%ld,%ld,%ld] -> pt=(%ld,%ld) [%ld,%ld,%ld,%ld]", kind, pt.x,
-               pt.y, anchor->left, anchor->top, anchor->right, anchor->bottom, cursor.x, cursor.y, moved.left, moved.top,
-               moved.right, moved.bottom);
-        return Real_ClickImeModeItem(self, kind, cursor, &moved);
-    }
-    Wh_Log(L"IME mode item native kind=%d pt=(%ld,%ld)", kind, pt.x, pt.y);
-    return Real_ClickImeModeItem(self, kind, pt, anchor);
-}
-
-struct VtableProbe {
-    void* show = nullptr;
-    void* click = nullptr;
-    HRESULT hr = E_FAIL;
-};
-
-// Apartment-threaded class: create it on a private STA so we get the object itself, not a proxy.
 DWORD WINAPI ProbeThread(void* param) {
-    auto* probe = static_cast<VtableProbe*>(param);
+    auto* ok = static_cast<bool*>(param);
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 0;
     IUnknown* obj = nullptr;
-    probe->hr = CoCreateInstance(kClsidInputSwitchControl, nullptr, CLSCTX_INPROC_SERVER, IID_IUnknown, reinterpret_cast<void**>(&obj));
-    if (SUCCEEDED(probe->hr) && obj) {
-        void** vtable = *reinterpret_cast<void***>(obj);
-        probe->show = vtable[5];
-        probe->click = vtable[9];
-        obj->Release();
-    }
+    *ok = SUCCEEDED(CoCreateInstance(kClsidInputSwitchControl, nullptr, CLSCTX_INPROC_SERVER, IID_IUnknown,
+                                     reinterpret_cast<void**>(&obj)));
+    if (obj) obj->Release();
     CoUninitialize();
     return 0;
 }
 
-bool InsideCode(HMODULE module, void* fn, std::wstring* why) {
-    HMODULE owner = nullptr;
-    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                            static_cast<LPCWSTR>(fn), &owner) || owner != module) {
-        wchar_t name[MAX_PATH] = L"?";
-        if (owner) GetModuleFileNameW(owner, name, MAX_PATH);
-        *why = std::wstring(L"not in InputSwitch.dll but ") + name;
-        return false;
-    }
-    return CheckCodeAddress(module, static_cast<DWORD>(static_cast<BYTE*>(fn) - reinterpret_cast<BYTE*>(module)), why);
-}
-
 }  // namespace
 
-bool InstallImeHooks() {
-    // Pin InputSwitch.dll first: COM may unload it after the probe, and hooked code must never go away.
-    HMODULE pinned = nullptr;
-    if (!LoadLibraryExW(L"InputSwitch.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32) ||
-        !GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, L"InputSwitch.dll", &pinned)) {
-        TT_LOG(L"IME hooks not installed: InputSwitch.dll unavailable");
-        return false;
+bool InitIme() {
+    bool ok = false;
+    if (HANDLE t = CreateThread(nullptr, 0, ProbeThread, &ok, 0, nullptr)) {
+        WaitForSingleObject(t, 10000);
+        CloseHandle(t);
     }
-    VtableProbe probe;
-    HANDLE t = CreateThread(nullptr, 0, ProbeThread, &probe, 0, nullptr);
-    if (!t) return false;
-    WaitForSingleObject(t, 10000);
-    CloseHandle(t);
-    HMODULE inputSwitch = GetModuleHandleW(L"InputSwitch.dll");
-    std::wstring why = L"InputSwitch.dll not loaded";
-    if (!inputSwitch || !probe.show || !probe.click || !InsideCode(inputSwitch, probe.show, &why) ||
-        !InsideCode(inputSwitch, probe.click, &why)) {
-        TT_LOG(L"IME hooks not installed (create hr=0x%08lX, show=%p, click=%p): %s", probe.hr, probe.show, probe.click, why.c_str());
-        return false;
-    }
-    QueueHook(probe.show, reinterpret_cast<void*>(Hook_ShowInputSwitch), reinterpret_cast<void**>(&Real_ShowInputSwitch));
-    QueueHook(probe.click, reinterpret_cast<void*>(Hook_ClickImeModeItem), reinterpret_cast<void**>(&Real_ClickImeModeItem));
-    bool ok = ApplyQueuedHooks();
-    TT_LOG(L"IME hooks %s (ShowInputSwitch=%p ClickImeModeItem=%p)", ok ? L"installed" : L"FAILED", probe.show, probe.click);
+    g_available = ok;
+    TT_LOG(L"input switcher %s", ok ? L"available" : L"unavailable (CLSID_InputSwitchControl not creatable)");
     return ok;
 }
 
-void SetImeActive(bool active) { g_active = active; }
+void SetImeActive(bool active) {
+    g_active = active;
+    if (active) return;
+    std::lock_guard lock(g_workerMutex);
+    if (g_worker) {
+        PostThreadMessageW(g_workerId, WM_QUIT, 0, 0);
+        if (WaitForSingleObject(g_worker, 5000) != WAIT_OBJECT_0) TT_LOG(L"input switcher worker did not stop in 5 s");
+        CloseHandle(g_worker);
+        g_worker = nullptr;
+    }
+}
+
+void ShowInputSwitcherAt(const RECT& anchor) {
+    if (!g_active.load() || !g_available) return;
+    {
+        std::lock_guard lock(g_requestMutex);
+        g_requestRect = anchor;
+    }
+    std::lock_guard lock(g_workerMutex);
+    if (EnsureWorker()) PostThreadMessageW(g_workerId, kMsgShow, 0, 0);
+}
 
 }  // namespace tt::shell

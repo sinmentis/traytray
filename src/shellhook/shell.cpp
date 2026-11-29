@@ -307,7 +307,7 @@ bool WaitForQuiescence() {
         safe = WaitForQuiescence();
     }
     std::wstring text = safe ? reason : reason + L" (hooks removed; staying loaded inert: a hook call is still on a stack)";
-    WriteSlot(finalState, 0, finalState == HookState::Refused ? 0 : 0, false, text);
+    WriteSlot(finalState, 0, g_host == HostKind::Explorer ? 1 : 0, false, text);
     TT_LOG(L"unloading: %s", text.c_str());
     CloseLog();
     CloseShared();
@@ -323,7 +323,7 @@ void RunExplorer(const ShellState& initial) {
         Unload(HookState::Refused, why.empty() ? L"taskbar hook init failed" : why, true);
     }
     if (!Wh_ApplyHookOperations()) Unload(HookState::Refused, L"Detours could not install the taskbar hooks", true);
-    g_imeInstalled = InstallImeHooks();
+    g_imeInstalled = InitIme();
 
     Policy current = PolicyFrom(initial);
     bool applied = false;

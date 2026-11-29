@@ -513,7 +513,10 @@ int Child(const std::wstring& role, const std::wstring& dll) {
         getRect = reinterpret_cast<GetPrimaryFn>(reinterpret_cast<BYTE*>(cc) + r1);
         getWork = reinterpret_cast<GetPrimaryFn>(reinterpret_cast<BYTE*>(cc) + r2);
     }
-    if (role == L"explorer") imeFn = InputSwitchShowImpl();
+    if (role == L"explorer") {
+        LoadLibraryW(L"InputSwitch.dll");  // keep it mapped: COM unloads it after the probe
+        imeFn = InputSwitchShowImpl();
+    }
 
     if (!LoadLibraryW(dll.c_str())) {
         Check(role == L"other", L"LoadLibrary (refusal by DllMain is only expected for 'other')");
@@ -572,7 +575,7 @@ int Child(const std::wstring& role, const std::wstring& dll) {
         }
     }
     if (role == L"explorer") {
-        Check(imeFn && *reinterpret_cast<BYTE*>(imeFn) == 0xE9, L"InputSwitch ShowInputSwitch detoured");
+        Check(imeFn && *reinterpret_cast<BYTE*>(imeFn) != 0xE9, L"InputSwitch code left unpatched (switcher is called, not hooked)");
     }
 
     // Controller exit => the DLL restores and unloads itself.
@@ -586,7 +589,6 @@ int Child(const std::wstring& role, const std::wstring& dll) {
         RECT r = getRect();
         Check(EqualRect(&r, &primary), L"after unload: primary rect even while armed");
     }
-    if (role == L"explorer") Check(imeFn && *reinterpret_cast<BYTE*>(imeFn) != 0xE9, L"InputSwitch prologue restored");
     return g_fail;
 }
 

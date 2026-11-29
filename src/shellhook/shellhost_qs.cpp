@@ -75,8 +75,17 @@ HWND ControlCenterWindow() {
     return nullptr;
 }
 
+// ControlCenter's thread is not per-monitor aware: cursor and monitor queries would be DPI-virtualized there.
+struct PhysicalCoordinates {
+    DPI_AWARENESS_CONTEXT previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    ~PhysicalCoordinates() {
+        if (previous) SetThreadDpiAwarenessContext(previous);
+    }
+};
+
 // Decision for a new open (called at ShowAndPositionWindow entry).
 Target DecideOpenTarget(PCWSTR* why) {
+    PhysicalCoordinates physical;
     Target t;
     FlyoutArm arm;
     if (ReadQuickSettingsArm(&arm) && TargetFromRect(arm.monitorRect, &t)) {
@@ -90,7 +99,7 @@ Target DecideOpenTarget(PCWSTR* why) {
         return {};
     }
     POINT cursor{};
-    GetCursorPos(&cursor);
+    GetPhysicalCursorPos(&cursor);
     MONITORINFO mi{sizeof(mi)};
     GetMonitorInfoW(RealMonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST), &mi);
     // Tray monitors in ShellState order; the primary counts while its tray is not hidden.
@@ -126,9 +135,12 @@ Target CurrentTarget() {
     if (t_show.valid) return t_show;
     Target t;
     FlyoutArm arm;
-    if (ReadQuickSettingsArm(&arm) && TargetFromRect(arm.monitorRect, &t)) {
-        if (arm.dpi) t.dpi = arm.dpi;
-        return t;
+    if (ReadQuickSettingsArm(&arm)) {
+        PhysicalCoordinates physical;
+        if (TargetFromRect(arm.monitorRect, &t)) {
+            if (arm.dpi) t.dpi = arm.dpi;
+            return t;
+        }
     }
     AcquireSRWLockShared(&g_stickyLock);
     t = g_sticky;

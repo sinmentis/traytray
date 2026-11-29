@@ -72,8 +72,9 @@ std::wstring LastSymbolProblem();
 
 // ---- host-specific parts
 // explorer (multi_tray_mod.cpp + ime.cpp)
-bool InstallImeHooks();
+bool InitIme();
 void SetImeActive(bool active);
+void ShowInputSwitcherAt(const RECT& anchor);  // screen rect of the clicked copied language icon
 // ShellHost (shellhost_qs.cpp)
 enum class QsResult { NotLoaded, Installed, Refused };
 QsResult InstallQuickSettingsHooks(std::wstring* reason);
@@ -85,4 +86,3 @@ bool QuickSettingsLive();
 // Ported mod entry points / TRAYTRAY additions (multi_tray_mod.cpp)
 void TtEnterNativeMode(bool anythingApplied);
 void TtLeaveNativeMode();
-bool TtFindCopiedSystemIconsAt(POINT screenPoint, RECT* stackScreenRect, UINT* dpi, RECT* monitorRect);

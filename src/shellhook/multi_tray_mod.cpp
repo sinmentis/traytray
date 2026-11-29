@@ -571,6 +571,7 @@ struct TrayLayoutRects {
     RECT secondaryClock = {};
     RECT controlCenter = {};
     RECT notificationCenter = {};
+    RECT languageIcon = {};  // TRAYTRAY: language/IME indicator button inside MainStack
 };
 
 struct TaskbarTrayLayout {
@@ -3418,6 +3419,45 @@ HWND FindTaskbarWindowForXamlRoot(XamlRoot const& xamlRoot) {
     return context.found;
 }
 
+/// TRAYTRAY: the language indicator's button (content SystemTray.LanguageImageIconContent/LanguageTextIconContent)
+/// inside a MainStack, found by class name; null when absent.
+FrameworkElement TtFindLanguageIconButton(FrameworkElement mainStack) {
+    if (!mainStack) {
+        return nullptr;
+    }
+
+    try {
+        std::vector<std::pair<DependencyObject, int>> pending{{mainStack, 0}};
+
+        while (!pending.empty()) {
+            auto [node, depth] = pending.back();
+            pending.pop_back();
+            std::wstring_view className = winrt::get_class_name(node);
+
+            if (className.starts_with(L"SystemTray.Language") && className.ends_with(L"IconContent")) {
+                for (DependencyObject up = node; up && up != mainStack; up = Media::VisualTreeHelper::GetParent(up)) {
+                    if (winrt::get_class_name(up) == L"SystemTray.NormalButton") {
+                        return up.try_as<FrameworkElement>();
+                    }
+                }
+
+                return node.try_as<FrameworkElement>();
+            }
+
+            if (depth < 14) {
+                int count = Media::VisualTreeHelper::GetChildrenCount(node);
+
+                for (int i = 0; i < count; i++) {
+                    pending.push_back({Media::VisualTreeHelper::GetChild(node, i), depth + 1});
+                }
+            }
+        }
+    } catch (...) {
+    }
+
+    return nullptr;
+}
+
 /// Client-space rectangle (physical pixels) of a visible, laid-out element of a taskbar island, empty otherwise
 RECT MeasureTrayElementClientRect(FrameworkElement const& element, double scale) {
     RECT rect = {};
@@ -3540,6 +3580,7 @@ void MeasureTaskbarTrayLayout(HWND taskbarWnd, XamlRoot const& xamlRoot, TrayEle
     rects.secondaryClock = MeasureTrayElementClientRect(view.secondaryClockStack, scale);
     rects.controlCenter = MeasureTrayElementClientRect(view.controlCenterButton, scale);
     rects.notificationCenter = MeasureTrayElementClientRect(view.notificationCenterButton, scale);
+    rects.languageIcon = MeasureTrayElementClientRect(TtFindLanguageIconButton(view.mainStack), scale);
     StoreTaskbarTrayLayout(taskbarWnd, rects);
 }
 
@@ -5113,6 +5154,19 @@ LRESULT CALLBACK TaskbarSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM
     if (leftButtonDown || leftButtonUp) {
         WPARAM proxyFlyout = HitTestProxyFlyout(hWnd, lParam);
 
+        // TRAYTRAY: the copied language indicator does nothing natively (26300); open the switcher on this monitor.
+        if (leftButtonDown && proxyFlyout) {
+            TaskbarTrayLayout layout;
+            POINT point = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+
+            if (TryGetTaskbarTrayLayout(hWnd, &layout) && IsPointInTrayRect(layout.rects.languageIcon, point, 0)) {
+                RECT anchor = layout.rects.languageIcon;
+                MapWindowPoints(hWnd, nullptr, reinterpret_cast<POINT*>(&anchor), 2);
+                Wh_Log(L"copied language icon pressed, anchor (%ld,%ld,%ld,%ld)", anchor.left, anchor.top, anchor.right, anchor.bottom);
+                tt::shell::ShowInputSwitcherAt(anchor);
+            }
+        }
+
         if (proxyFlyout) {
             if (proxyFlyout == kNativeControlCenter) {
                 if (leftButtonDown) {
@@ -6453,35 +6507,4 @@ void TtLeaveNativeMode() {
     ClearSharedProxyFlyoutMonitorState();
     ClearCachedXamlBindingsSafely();
     Wh_ModAfterInit();
-}
-
-// TRAYTRAY: for ime.cpp. If `screenPoint` is on a copied (styled secondary) taskbar, returns that taskbar's
-// system-icon stack (IME indicator) in screen coordinates, the taskbar monitor's rect and DPI.
-bool TtFindCopiedSystemIconsAt(POINT screenPoint, RECT* stackScreenRect, UINT* dpi, RECT* monitorRect) {
-    if (IsModUnloading()) {
-        return false;
-    }
-
-    HWND taskbarWnd = FindTaskbarWindowFromScreenPoint(screenPoint);
-
-    if (!taskbarWnd || !IsSecondaryTaskbarWindow(taskbarWnd) || !ShouldApplyToTaskbar(taskbarWnd)) {
-        return false;
-    }
-
-    TaskbarTrayLayout layout;
-
-    if (!TryGetTaskbarTrayLayout(taskbarWnd, &layout) || IsRectEmpty(&layout.rects.mainStack)) {
-        return false;
-    }
-
-    RECT rect = layout.rects.mainStack;
-    MapWindowPoints(taskbarWnd, nullptr, reinterpret_cast<POINT*>(&rect), 2);
-    *stackScreenRect = rect;
-    HMONITOR monitor = GetActualMonitorFromWindow(taskbarWnd, MONITOR_DEFAULTTONEAREST);
-    MONITORINFO monitorInfo = {sizeof(monitorInfo)};
-    GetMonitorInfoW(monitor, &monitorInfo);
-    *monitorRect = monitorInfo.rcMonitor;
-    *dpi = GetMonitorDpiOrDefault(monitor);
-
-    return true;
 }
