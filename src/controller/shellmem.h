@@ -28,4 +28,9 @@ class ShellMem {
   HANDLE statusEvent_ = nullptr;
 };
 
+// Serves tt::ImeRequest for the explorer hook DLL: an STA thread that shows the input switcher at
+// the requested anchor (IInputSwitchControl honors the anchor only out of explorer). The COM object
+// is created on the first request so the resident process does not map the switcher until used.
+bool StartImeServer();
+
 }  // namespace tt

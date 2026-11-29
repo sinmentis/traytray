@@ -1184,6 +1184,7 @@ int Controller::Run() {
     Log(kComp, L"ERROR: shared memory setup failed: %u", GetLastError());
     return 1;
   }
+  StartImeServer();
   if (!LoadConfig(ConfigPath(), &cfg_)) Log(kComp, L"no config at %s; defaults (native layout)", ConfigPath().c_str());
   LoadLedger(LedgerPath(), &ledger_);
   for (const auto& id : ledger_.promoted) acted_.insert(id);

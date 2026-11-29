@@ -1,5 +1,6 @@
 #include "shellmem.h"
 
+#include <objbase.h>
 #include <sddl.h>
 
 namespace tt {
@@ -105,6 +106,80 @@ void ShellMem::ClearSlot(DWORD pid) {
     if ((DWORD)s.pid == pid) {
       InterlockedCompareExchange(&s.pid, 0, (LONG)pid);
     }
+}
+
+namespace {
+
+struct ImeServer {
+  HANDLE map = nullptr;
+  ImeRequest* req = nullptr;
+  HANDLE event = nullptr;
+};
+
+// IInputSwitchControl (undocumented, vtable slots 3 = Init, 5 = ShowInputSwitch).
+struct InputSwitchVtbl {
+  HRESULT(STDMETHODCALLTYPE* QueryInterface)(void*, REFIID, void**);
+  ULONG(STDMETHODCALLTYPE* AddRef)(void*);
+  ULONG(STDMETHODCALLTYPE* Release)(void*);
+  HRESULT(STDMETHODCALLTYPE* Init)(void*, int);
+  HRESULT(STDMETHODCALLTYPE* SetCallback)(void*, IUnknown*);
+  HRESULT(STDMETHODCALLTYPE* ShowInputSwitch)(void*, const RECT*);
+};
+struct InputSwitch {
+  InputSwitchVtbl* v;
+};
+
+DWORD WINAPI ImeServerProc(void* p) {
+  static const CLSID kClsid = {0xB9BC2A50, 0x43C3, 0x41AA, {0xA0, 0x86, 0x5D, 0xB1, 0x4E, 0x18, 0x4B, 0xAE}};
+  auto* s = static_cast<ImeServer*>(p);
+  if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 1;
+  InputSwitch* isc = nullptr;
+  HRESULT created = S_FALSE;  // S_FALSE: not attempted yet
+  for (;;) {
+    DWORD w = MsgWaitForMultipleObjects(1, &s->event, FALSE, INFINITE, QS_ALLINPUT);
+    if (w == WAIT_OBJECT_0) {
+      if (s->req->version == kShellContractVersion) {
+        if (created == S_FALSE) {
+          created = CoCreateInstance(kClsid, nullptr, CLSCTX_INPROC_SERVER, IID_IUnknown, reinterpret_cast<void**>(&isc));
+          if (SUCCEEDED(created)) created = isc->v->Init(isc, 2);
+          if (created == S_FALSE) created = S_OK;
+          Log(L"controller", L"IME: InputSwitchControl create/Init hr=0x%08X", (unsigned)created);
+        }
+        if (SUCCEEDED(created)) {
+          MemoryBarrier();
+          RECT r = s->req->anchor;
+          HRESULT hr = isc->v->ShowInputSwitch(isc, &r);
+          Log(L"controller", L"IME: ShowInputSwitch(seq %ld, [%ld,%ld,%ld,%ld]) hr=0x%08X", s->req->seq, r.left, r.top,
+              r.right, r.bottom, (unsigned)hr);
+        }
+      }
+    } else if (w == WAIT_FAILED) {
+      return 1;
+    }
+    MSG m;
+    while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
+      TranslateMessage(&m);
+      DispatchMessageW(&m);
+    }
+  }
+}
+
+}  // namespace
+
+bool StartImeServer() {
+  auto* s = new ImeServer;
+  bool created = false;
+  s->map = CreateSection(kImeRequestName, sizeof(ImeRequest), &created);
+  if (s->map) s->req = static_cast<ImeRequest*>(MapViewOfFile(s->map, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(ImeRequest)));
+  s->event = CreateSharedEvent(kImeRequestEventName, false);
+  if (!s->req || !s->event) {
+    Log(L"controller", L"WARNING: IME request channel unavailable: %u", GetLastError());
+    return false;  // process-lifetime objects; nothing to free on this path that matters
+  }
+  HANDLE th = CreateThread(nullptr, 0, ImeServerProc, s, 0, nullptr);
+  if (!th) return false;
+  CloseHandle(th);
+  return true;
 }
 
 }  // namespace tt
