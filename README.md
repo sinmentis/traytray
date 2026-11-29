@@ -44,6 +44,14 @@ Pause enhancement, restore the native taskbar, configure startup, and review kno
 
 ## Install
 
+### Using WinGet
+
+```powershell
+winget install sinmentis.TrayTray
+```
+
+### Manual (portable zip)
+
 1. Download `TrayTray-<version>-win-x64.zip` from [Releases](https://github.com/sinmentis/traytray/releases) and check it against `SHA256SUMS.txt`.
 2. Extract it to a folder you keep, e.g. `%LOCALAPPDATA%\Programs\TrayTray`.
 3. Run `traytray.exe`. Nothing changes until you configure it: open **Settings** from the TrayTray icon in the tray (or run `traytray.exe` again).

@@ -85,7 +85,24 @@ std::string Base64(const std::string& in) {
 std::wstring ExePath() {
   wchar_t buf[MAX_PATH * 2];
   DWORD n = GetModuleFileNameW(nullptr, buf, ARRAYSIZE(buf));
-  return std::wstring(buf, n);
+  std::wstring raw(buf, n);
+  // Resolve symlinks (e.g. WinGet's Links\traytray.exe) so sibling DLLs, settings and symbols are found.
+  HANDLE h = CreateFileW(raw.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                         FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (h != INVALID_HANDLE_VALUE) {
+    wchar_t finalBuf[MAX_PATH * 2];
+    DWORD fn = GetFinalPathNameByHandleW(h, finalBuf, ARRAYSIZE(finalBuf), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+    CloseHandle(h);
+    if (fn > 0 && fn < ARRAYSIZE(finalBuf)) {
+      std::wstring resolved(finalBuf, fn);
+      if (resolved.rfind(L"\\\\?\\UNC\\", 0) == 0)
+        resolved = L"\\\\" + resolved.substr(8);
+      else if (resolved.rfind(L"\\\\?\\", 0) == 0)
+        resolved = resolved.substr(4);
+      return resolved;
+    }
+  }
+  return raw;
 }
 
 std::wstring ExeDir() {
