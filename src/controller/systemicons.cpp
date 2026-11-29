@@ -4,6 +4,8 @@
 #include <ole2.h>
 #include <uiautomation.h>
 
+#include <set>
+
 #include "json.h"
 #include "util.h"
 
@@ -14,36 +16,44 @@ int SystemIconsMain() {
   if (SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) {
     IUIAutomation* uia = nullptr;
     if (SUCCEEDED(CoCreateInstance(__uuidof(CUIAutomation), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&uia)))) {
-      IUIAutomationElement* tray = nullptr;
-      HWND h = FindWindowW(L"Shell_TrayWnd", nullptr);
-      if (h && SUCCEEDED(uia->ElementFromHandle(h, &tray)) && tray) {
-        VARIANT v;
-        VariantInit(&v);
-        v.vt = VT_BSTR;
-        v.bstrVal = SysAllocString(L"SystemTrayIcon");
-        IUIAutomationCondition* cond = nullptr;
-        IUIAutomationElementArray* arr = nullptr;
-        if (SUCCEEDED(uia->CreatePropertyCondition(UIA_AutomationIdPropertyId, v, &cond)) &&
-            SUCCEEDED(tray->FindAll(TreeScope_Descendants, cond, &arr)) && arr) {
-          int n = 0;
-          arr->get_Length(&n);
-          for (int i = 0; i < n; ++i) {
-            IUIAutomationElement* e = nullptr;
-            if (FAILED(arr->GetElement(i, &e)) || !e) continue;
-            BSTR name = nullptr, cls = nullptr;
-            e->get_CurrentClassName(&cls);
-            // The show-desktop button is a taskbar button, not a tray icon.
-            bool skip = cls && wcsstr(cls, L"ShowDesktopButton");
-            if (!skip && SUCCEEDED(e->get_CurrentName(&name)) && name && *name) names.Push(Utf8(name));
-            SysFreeString(name);
-            SysFreeString(cls);
-            e->Release();
+      // All taskbars: with the primary tray hidden, system icons live on the copied trays.
+      std::vector<HWND> bars;
+      if (HWND h = FindWindowW(L"Shell_TrayWnd", nullptr)) bars.push_back(h);
+      for (HWND h = nullptr; (h = FindWindowExW(nullptr, h, L"Shell_SecondaryTrayWnd", nullptr)) != nullptr;)
+        bars.push_back(h);
+      std::set<std::wstring> seen;
+      for (HWND h : bars) {
+        IUIAutomationElement* tray = nullptr;
+        if (SUCCEEDED(uia->ElementFromHandle(h, &tray)) && tray) {
+          VARIANT v;
+          VariantInit(&v);
+          v.vt = VT_BSTR;
+          v.bstrVal = SysAllocString(L"SystemTrayIcon");
+          IUIAutomationCondition* cond = nullptr;
+          IUIAutomationElementArray* arr = nullptr;
+          if (SUCCEEDED(uia->CreatePropertyCondition(UIA_AutomationIdPropertyId, v, &cond)) &&
+              SUCCEEDED(tray->FindAll(TreeScope_Descendants, cond, &arr)) && arr) {
+            int n = 0;
+            arr->get_Length(&n);
+            for (int i = 0; i < n; ++i) {
+              IUIAutomationElement* e = nullptr;
+              if (FAILED(arr->GetElement(i, &e)) || !e) continue;
+              BSTR name = nullptr, cls = nullptr;
+              e->get_CurrentClassName(&cls);
+              // The show-desktop button is a taskbar button, not a tray icon.
+              bool skip = cls && wcsstr(cls, L"ShowDesktopButton");
+              if (!skip && SUCCEEDED(e->get_CurrentName(&name)) && name && *name && seen.insert(name).second)
+                names.Push(Utf8(name));
+              SysFreeString(name);
+              SysFreeString(cls);
+              e->Release();
+            }
+            arr->Release();
           }
-          arr->Release();
+          if (cond) cond->Release();
+          VariantClear(&v);
+          tray->Release();
         }
-        if (cond) cond->Release();
-        VariantClear(&v);
-        tray->Release();
       }
       uia->Release();
     }

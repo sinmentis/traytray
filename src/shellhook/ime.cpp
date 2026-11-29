@@ -129,6 +129,14 @@ void SetImeActive(bool active) {
 bool RequestFromController(const RECT& anchor) {
     HANDLE event = OpenEventW(EVENT_MODIFY_STATE, FALSE, kImeRequestEventName);
     if (!event) return false;
+    // Explorer is foreground after the click; let the controller's switcher take focus so it light-dismisses.
+    if (HANDLE sm = OpenFileMappingW(FILE_MAP_READ, FALSE, kShellStateName)) {
+        if (auto* s = static_cast<const ShellState*>(MapViewOfFile(sm, FILE_MAP_READ, 0, 0, sizeof(ShellState)))) {
+            AllowSetForegroundWindow(s->controllerPid);
+            UnmapViewOfFile(s);
+        }
+        CloseHandle(sm);
+    }
     bool ok = false;
     if (HANDLE map = OpenFileMappingW(FILE_MAP_WRITE | FILE_MAP_READ, FALSE, kImeRequestName)) {
         if (auto* r = static_cast<ImeRequest*>(MapViewOfFile(map, FILE_MAP_WRITE | FILE_MAP_READ, 0, 0, sizeof(ImeRequest)))) {

@@ -27,6 +27,7 @@ cl %CFLAGS% %CORE% "%S%\main.cpp" "%S%\controller.cpp" "%S%\monitors.cpp" "%S%\s
 
 cl %CFLAGS% /LD "%S%\tests\testdll.cpp" "%ROOT%\src\common\tt_common.cpp" /Fe"%OUT%\traytray-testdll.dll" /link user32.lib advapi32.lib gdi32.lib || exit /b 1
 cl %CFLAGS% "%ROOT%\tools\baseline\baseline.cpp" "%ROOT%\src\common\tt_common.cpp" /Fe"%OUT%\traytray-baseline.exe" /link user32.lib advapi32.lib || exit /b 1
+cl %CFLAGS% "%ROOT%\tools\testicon\testicon.cpp" /Fe"%OUT%\traytray-testicon.exe" /link user32.lib shell32.lib ole32.lib || exit /b 1
 cl %CFLAGS% %CORE% "%S%\tests\tests.cpp" /Fe"%OUT%\traytray-tests.exe" /link /SUBSYSTEM:CONSOLE /INCREMENTAL:NO %LIBS% || exit /b 1
 if /i "%1"=="notest" goto :done
 "%OUT%\traytray-tests.exe" || exit /b 1

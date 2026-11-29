@@ -146,9 +146,28 @@ DWORD WINAPI ImeServerProc(void* p) {
           Log(L"controller", L"IME: InputSwitchControl create/Init hr=0x%08X", (unsigned)created);
         }
         if (SUCCEEDED(created)) {
+          // The DLL signals on press; a switcher shown while the button is still down is dismissed by the release.
+          int vk = GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON;  // physical state of the logical left
+          for (ULONGLONG end = GetTickCount64() + 3000; (GetAsyncKeyState(vk) & 0x8000) && GetTickCount64() < end;) {
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 15, QS_ALLINPUT);
+            MSG pm;
+            while (PeekMessageW(&pm, nullptr, 0, 0, PM_REMOVE)) {
+              TranslateMessage(&pm);
+              DispatchMessageW(&pm);
+            }
+          }
           MemoryBarrier();
           RECT r = s->req->anchor;
           HRESULT hr = isc->v->ShowInputSwitch(isc, &r);
+          // Foreground (granted by the DLL via AllowSetForegroundWindow) gives keyboard focus and light dismiss.
+          EnumThreadWindows(GetCurrentThreadId(), [](HWND h, LPARAM) -> BOOL {
+            wchar_t cls[64];
+            if (IsWindowVisible(h) && GetClassNameW(h, cls, 64) && !wcscmp(cls, L"Shell_InputSwitchTopLevelWindow")) {
+              SetForegroundWindow(h);
+              return FALSE;
+            }
+            return TRUE;
+          }, 0);
           Log(L"controller", L"IME: ShowInputSwitch(seq %ld, [%ld,%ld,%ld,%ld]) hr=0x%08X", s->req->seq, r.left, r.top,
               r.right, r.bottom, (unsigned)hr);
         }

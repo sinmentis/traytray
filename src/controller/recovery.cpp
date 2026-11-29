@@ -60,7 +60,8 @@ std::wstring Health::Describe() const {
       L"responsive=%d injected modules=%d => %s",
       shellPid, primary ? L"yes" : L"NO", primaryResponsive ? L"yes" : L"NO", monitors, secondary,
       expectedSecondary < 0 ? L"?" : std::to_wstring(expectedSecondary).c_str(),
-      secondaryResponsive, injectedModules, Healthy() ? L"HEALTHY" : L"UNHEALTHY");
+      secondaryResponsive, injectedModules,
+      Healthy() ? L"HEALTHY" : TaskbarsOk() && injectedModules ? L"taskbars OK, TrayTray hooks loaded" : L"UNHEALTHY");
   if (!moduleDetails.empty()) s += L"\n" + moduleDetails;
   return s;
 }

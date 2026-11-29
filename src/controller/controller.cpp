@@ -4,6 +4,7 @@
 
 #include <shellapi.h>
 #include <shellscalingapi.h>
+#include <windowsx.h>
 
 #include <algorithm>
 #include <atomic>
@@ -127,7 +128,7 @@ class Controller {
   // tray icon
   void AddTrayIcon();
   void UpdateTrayIcon();
-  void ShowMenu();
+  void ShowMenu(POINT anchor);
   void Balloon(const std::wstring& title, const std::wstring& text);
   void OpenSettings();
   std::wstring StatusText() const;
@@ -246,6 +247,12 @@ json::Value RectJson(const RECT& r) {
   a.Push((int)r.right);
   a.Push((int)r.bottom);
   return a;
+}
+
+// User-visible controller text follows the Windows display language like the settings UI (zh-* or English).
+const wchar_t* Tr(const wchar_t* en, const wchar_t* zh) {
+  static const bool chinese = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_CHINESE;
+  return chinese ? zh : en;
 }
 
 constexpr wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
@@ -494,8 +501,9 @@ void Controller::Trip(const std::wstring& why) {
   Log(kComp, L"sentinel written=%d kill switch signaled=%d; controller stays running in native mode", s, k);
   WriteShellState();
   KillTimer(wnd_, T_POLL);
-  notice_ = L"Crash protection stopped TrayTray: Explorer restarted repeatedly after injection. Native layout "
-            L"restored. Choose Resume to try again.";
+  notice_ = Tr(L"Crash protection stopped TrayTray: Explorer restarted repeatedly after injection. Native layout "
+               L"restored. Choose Resume to try again.",
+               L"崩溃保护已停止 TrayTray：注入后资源管理器反复重启。已恢复原生布局。选择“恢复”可重试。");
   Spawn(
       [](LPVOID p) -> DWORD {
         HWND wnd = (HWND)p;
@@ -574,7 +582,8 @@ void Controller::EmergencyRestore() {
     return;
   }
   Log(kComp, L"HOTKEY Ctrl+Alt+Shift+F12 -> emergency restore");
-  notice_ = L"Emergency restore (Ctrl+Alt+Shift+F12): native layout restored. Choose Resume to re-enable.";
+  notice_ = Tr(L"Emergency restore (Ctrl+Alt+Shift+F12): native layout restored. Choose Resume to re-enable.",
+               L"紧急恢复（Ctrl+Alt+Shift+F12）：已恢复原生布局。选择“恢复”可重新启用。");
   WriteShellState();  // mode stays as configured; the sentinel + kill switch stop the hooks
   Spawn(
       [](LPVOID p) -> DWORD {
@@ -963,11 +972,11 @@ json::Value Controller::Dispatch(const IpcRequest& r, std::string* code, std::st
 // ---------------------------------------------------------------- tray icon
 
 std::wstring Controller::StatusText() const {
-  if (tripped_) return L"TrayTray - stopped by crash protection";
-  if (SentinelExists()) return L"TrayTray - emergency restore active";
-  if (!cfg_.enabled) return L"TrayTray - paused";
-  if (layout_.native) return L"TrayTray - native layout";
-  return L"TrayTray - active";
+  if (tripped_) return Tr(L"TrayTray - stopped by crash protection", L"TrayTray - 已被崩溃保护停止");
+  if (SentinelExists()) return Tr(L"TrayTray - emergency restore active", L"TrayTray - 紧急恢复中");
+  if (!cfg_.enabled) return Tr(L"TrayTray - paused", L"TrayTray - 已暂停");
+  if (layout_.native) return Tr(L"TrayTray - native layout", L"TrayTray - 原生布局");
+  return Tr(L"TrayTray - active", L"TrayTray - 运行中");
 }
 
 void Controller::AddTrayIcon() {
@@ -1026,23 +1035,22 @@ void Controller::OpenSettings() {
     Log(kComp, L"open settings %s -> %s", path.c_str(), (INT_PTR)r > 32 ? L"ok" : L"FAILED");
     return;
   }
-  Balloon(L"TrayTray", L"The settings app (TrayTray.Settings.exe) is not installed next to traytray.exe.");
+  Balloon(L"TrayTray", Tr(L"The settings app (TrayTray.Settings.exe) is not installed next to traytray.exe.",
+                          L"traytray.exe 旁边没有安装设置应用（TrayTray.Settings.exe）。"));
 }
 
-void Controller::ShowMenu() {
+void Controller::ShowMenu(POINT pt) {
   HMENU m = CreatePopupMenu();
   AppendMenuW(m, MF_STRING | MF_GRAYED, 0, StatusText().c_str());
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-  AppendMenuW(m, MF_STRING, M_SETTINGS, L"Settings");
-  AppendMenuW(m, MF_STRING, M_IDENTIFY, L"Identify monitors");
+  AppendMenuW(m, MF_STRING, M_SETTINGS, Tr(L"Settings", L"设置"));
+  AppendMenuW(m, MF_STRING, M_IDENTIFY, Tr(L"Identify monitors", L"标识显示器"));
   bool paused = !cfg_.enabled || tripped_ || SentinelExists();
-  AppendMenuW(m, MF_STRING, M_TOGGLE, paused ? L"Resume" : L"Pause");
-  AppendMenuW(m, MF_STRING, M_RESTORE, L"Restore native layout");
+  AppendMenuW(m, MF_STRING, M_TOGGLE, paused ? Tr(L"Resume", L"恢复") : Tr(L"Pause", L"暂停"));
+  AppendMenuW(m, MF_STRING, M_RESTORE, Tr(L"Restore native layout", L"恢复原生布局"));
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-  AppendMenuW(m, MF_STRING, M_EXIT, L"Exit");
+  AppendMenuW(m, MF_STRING, M_EXIT, Tr(L"Exit", L"退出"));
   SetMenuDefaultItem(m, M_SETTINGS, FALSE);
-  POINT pt;
-  GetCursorPos(&pt);
   SetForegroundWindow(wnd_);
   UINT cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, pt.x, pt.y, 0, wnd_, nullptr);
   DestroyMenu(m);
@@ -1074,7 +1082,7 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
   switch (msg) {
     case WM_APP_TRAY:
       switch (LOWORD(lp)) {
-        case WM_CONTEXTMENU: ShowMenu(); break;
+        case WM_CONTEXTMENU: ShowMenu(POINT{GET_X_LPARAM(wp), GET_Y_LPARAM(wp)}); break;  // v4 anchor
         case NIN_SELECT:
         case NIN_KEYSELECT: OpenSettings(); break;
       }
@@ -1098,7 +1106,7 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
       NotifyStateSoon();
       return 0;
     case WM_APP_TRIP_DONE:
-      Balloon(L"TrayTray crash protection", notice_);
+      Balloon(Tr(L"TrayTray crash protection", L"TrayTray 崩溃保护"), notice_);
       NotifyStateSoon();
       return 0;
     case kMsgClearSentinel:
@@ -1207,7 +1215,8 @@ int Controller::Run() {
 
   if (!RegisterHotKey(wnd_, kHotkeyId, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_F12)) {
     Log(kComp, L"WARNING: RegisterHotKey(Ctrl+Alt+Shift+F12) failed: %u; use traytray.exe --restore", GetLastError());
-    notice_ = L"The emergency hotkey Ctrl+Alt+Shift+F12 is taken by another app. Use 'traytray.exe --restore'.";
+    notice_ = Tr(L"The emergency hotkey Ctrl+Alt+Shift+F12 is taken by another app. Use 'traytray.exe --restore'.",
+                 L"紧急热键 Ctrl+Alt+Shift+F12 已被其他应用占用。请使用“traytray.exe --restore”。");
   }
 
   if (!icons_.Open()) Log(kComp, L"WARNING: cannot open HKCU\\%s", kNotifyIconSettingsKey);
