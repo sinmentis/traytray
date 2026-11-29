@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-30
+
+### Changed
+- Redesigned the application and active system tray icon in Windows 11 Fluent style (`assets/traytray.ico`).
+- Sped up CI and local builds: PR CI runs unit tests only (`build.cmd test`), C++ builds use parallel compilation (`/MP`) without duplicate core compilation, and release builds cache NuGet packages.
+
 ## [2.0.0] - 2026-11-30
 
 ### Added
@@ -32,7 +38,8 @@ First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [d
 - Recovery: emergency hotkey (Ctrl+Alt+Shift+F12), `--restore`, crash-loop protection, automatic re-injection after Explorer restarts.
 - Settings window in English and Simplified Chinese.
 
-[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/sinmentis/traytray/releases/tag/v2.1.0
 [2.0.0]: https://github.com/sinmentis/traytray/releases/tag/v2.0.0
 [1.0.0]: https://github.com/sinmentis/traytray/releases/tag/v1.0.0
 [0.1.0]: https://github.com/sinmentis/traytray/releases/tag/v0.1.0
