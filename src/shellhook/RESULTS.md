@@ -31,3 +31,19 @@ Known limitations (stated, not faked): Win+N opens on the primary (D3); legacy (
 with an empty overflow there is no chevron on any taskbar (native behavior); the primary clock stays visible when the primary
 tray is hidden (each taskbar has its own clock natively); some ShellHost.exe instances deny injection access (they don't host
 ControlCenter.dll; skip them).
+
+## Bundled symbol caches (`symbols/`, repo root)
+
+Trimmed to the names in `src/shellhook/symbol_list.h` (the same constants the hook code resolves), 26300.10075:
+taskbar.dll 10/10, systemtray.dll 6/6, controlcenter.dll 4/4; taskbar.view.dll 0/6 (those moved to SystemTray.dll in
+2604.x; the DLL only reads Taskbar.View.dll before that) and explorer.exe/shellhost.exe as empty files (nothing needed;
+they stop the controller from resolving them). Total 2,284 bytes (full caches: 67 MB).
+Regenerate for a new Windows build, on that build: `build\bin\shelldev.exe bundle symbols` (uses the full caches in
+`%LOCALAPPDATA%\TrayTray\symbols`, building them from Microsoft's public PDBs if absent; exits non-zero if a required
+name is missing). New identities are added next to the existing files.
+
+| # | Check | Result | How |
+|---|---|---|---|
+| B1 | Controller uses only the bundle | ✅ offline | empty isolated `%LOCALAPPDATA%`, `traytray.exe --prepare-symbols` (no `--download`) → 6× "using bundled cache", 0 PDBs, exit 0 |
+| B2 | DLL resolves every listed name from the trimmed caches | ✅ offline | `shelldev selftest` in the same isolated profile: taskbar.dll 10/10, SystemTray.dll 6/6 (loaded into the test process), ControlCenter.dll 4/4, no missing/rejected symbol, all hooks installed and removed |
+

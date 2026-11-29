@@ -1,0 +1,4 @@
+130d94	unsigned int __cdecl ControlCenterUtilities::GetPrimaryMonitorDPI(void)
+13ca9c	struct tagRECT __cdecl ControlCenterUtilities::GetPrimaryMonitorRect(void)
+13c7e8	struct tagRECT __cdecl ControlCenterUtilities::GetPrimaryMonitorWorkArea(void)
+105bb0	private: void __cdecl winrt::ControlCenter::ControlCenterApplication::ShowAndPositionWindow(void)

@@ -4,12 +4,16 @@
 //   shelldev host [<ini>]            create/write Local\TrayTray.ShellState from an ini file and keep it alive;
 //                                    this process is ShellState.controllerPid (exit => hook DLLs unload)
 //   shelldev status                  print Local\TrayTray.ShellStatus slots
+//   shelldev bundle <outDir> [--from <fullCacheDir>]
+//                                    trimmed caches for the release (repo symbols/): only the names listed in
+//                                    src/shellhook/symbol_list.h; builds full caches from public PDBs if needed
 //   shelldev selftest <dll>          offline test: renamed copies of this tool (explorer.exe / ShellHost.exe /
 //                                    other.exe) load the DLL into themselves; no shell process is touched
 // ini keys (re-read on change): mode=active|native, tray=secondary|all|none|<1-based list>, hidePrimary=0|1,
 //   winA=0|1, symbolDir=<dir>
 #include "../../src/common/tt_common.h"
 #include "../../src/common/tt_shell_contract.h"
+#include "../../src/shellhook/symbol_list.h"
 
 #include <dbghelp.h>
 #include <tlhelp32.h>
@@ -20,6 +24,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <map>
+#include <set>
 #include <thread>
 #include <string>
 #include <vector>
@@ -42,7 +47,7 @@ namespace {
 // ---------------------------------------------------------------- symbols (port of S2 prep.cpp)
 std::vector<BYTE> ReadFileBytes(const std::wstring& path) {
     std::vector<BYTE> data;
-    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
     if (h == INVALID_HANDLE_VALUE) return data;
     LARGE_INTEGER size;
     GetFileSizeEx(h, &size);
@@ -203,6 +208,98 @@ int CmdSymbols(const std::wstring& dir) {
         if (!BuildSymbolCache(p, symDir, pdbDir)) failures++;
     }
     return failures ? 1 : 0;
+}
+
+// ---------------------------------------------------------------- trimmed bundle (repo symbols/)
+std::string Utf8(const std::wstring& w) {
+    if (w.empty()) return {};
+    int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+    std::string out(n, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), out.data(), n, nullptr, nullptr);
+    return out;
+}
+
+// Same comparison as the DLL (src/shellhook/hooks.cpp NormalizeInto): collapse whitespace runs, trim.
+std::string Normalize(const std::string& in) {
+    std::string out;
+    for (char c : in) {
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+            if (!out.empty() && out.back() != ' ') out.push_back(' ');
+        } else {
+            out.push_back(c);
+        }
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out;
+}
+
+// Writes <outDir>\<identity>.sym for every image in tt::symbols::kImages that exists on this machine, keeping only
+// the names the DLL resolves. Full caches come from <fromDir> (default %LOCALAPPDATA%\TrayTray\symbols) and are
+// built from Microsoft's public PDBs when absent. Fails if a required symbol is not found.
+int CmdBundle(const std::wstring& outDir, std::wstring fromDir) {
+    if (fromDir.empty()) fromDir = SubDir(L"symbols");
+    CreateDirectoryW(outDir.c_str(), nullptr);
+    std::vector<std::wstring> images = TargetImages();
+    wchar_t windir[MAX_PATH];
+    GetWindowsDirectoryW(windir, MAX_PATH);
+    images.push_back(std::wstring(windir) + L"\\explorer.exe");
+    images.push_back(std::wstring(windir) + L"\\System32\\ShellHost.exe");
+    int errors = 0;
+    for (const auto& path : images) {
+        PeInfo pe;
+        if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES || !ReadPeInfo(path, &pe)) continue;
+        std::wstring name = Identity(path, pe) + L".sym";
+        std::wstring base = BaseName(path);
+        for (auto& c : base) c = towlower(c);
+        const symbols::ImageSymbols* spec = nullptr;
+        for (const auto& i : symbols::kImages) {
+            if (base == i.image) spec = &i;
+        }
+        if (!spec) continue;
+        std::map<std::string, const symbols::Required*> wanted;
+        for (size_t i = 0; i < spec->count; i++) wanted[Normalize(Utf8(spec->names[i].name))] = &spec->names[i];
+        std::string out;
+        std::set<std::string> found;
+        if (!wanted.empty()) {
+            std::wstring full = fromDir + L"\\" + name;
+            if (GetFileAttributesW(full.c_str()) == INVALID_FILE_ATTRIBUTES && !BuildSymbolCache(path, fromDir, SubDir(L"pdb"))) {
+                wprintf(L"ERROR %s: no full cache and PDB build failed\n", name.c_str());
+                errors++;
+                continue;
+            }
+            std::vector<BYTE> bytes = ReadFileBytes(full);
+            std::string text(bytes.begin(), bytes.end());
+            size_t pos = text.compare(0, 3, "\xEF\xBB\xBF") == 0 ? 3 : 0;
+            while (pos < text.size()) {
+                size_t eol = text.find('\n', pos);
+                if (eol == std::string::npos) eol = text.size();
+                std::string line = text.substr(pos, eol - pos);
+                pos = eol + 1;
+                size_t tab = line.find('\t');
+                if (tab == std::string::npos) continue;
+                std::string key = Normalize(line.substr(tab + 1));
+                if (!wanted.count(key)) continue;
+                while (!line.empty() && line.back() == '\r') line.pop_back();
+                out += line + "\n";
+                found.insert(key);
+            }
+        }
+        size_t missingRequired = 0, missingOptional = 0;
+        for (auto& [key, req] : wanted) {
+            if (found.count(key)) continue;
+            (req->optional ? missingOptional : missingRequired)++;
+            wprintf(L"  %s %s missing: %S\n", name.c_str(), req->optional ? L"optional" : L"REQUIRED", key.c_str());
+        }
+        std::wstring dst = outDir + L"\\" + name, tmp = dst + L".tmp";
+        HANDLE h = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        DWORD written = 0;
+        bool ok = h != INVALID_HANDLE_VALUE && (out.empty() || WriteFile(h, out.data(), (DWORD)out.size(), &written, nullptr));
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+        ok = ok && MoveFileExW(tmp.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING);
+        wprintf(L"%s %s: %zu/%zu names, %zu bytes\n", ok ? L"wrote" : L"FAILED", name.c_str(), found.size(), wanted.size(), out.size());
+        if (!ok || missingRequired) errors++;
+    }
+    return errors ? 1 : 0;
 }
 
 // ---------------------------------------------------------------- ShellState harness
@@ -555,6 +652,13 @@ int Child(const std::wstring& role, const std::wstring& dll) {
     if (role == L"explorer") {
         LoadLibraryW(L"InputSwitch.dll");  // keep it mapped: COM unloads it after the probe
         imeFn = InputSwitchShowImpl();
+        wchar_t windir[MAX_PATH];
+        GetWindowsDirectoryW(windir, MAX_PATH);
+        // So the DLL also resolves and hooks the SystemTray.dll symbols (it does so for an already-loaded module).
+        HMODULE st = LoadLibraryExW((std::wstring(windir) + L"\\SystemApps\\MicrosoftWindows.Client.Core_cw5n1h2txyewy\\SystemTray.dll").c_str(),
+                                    nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+        if (!st) wprintf(L"  SystemTray.dll LoadLibrary error %lu\n", GetLastError());
+        Check(st != nullptr, L"SystemTray.dll loaded in test process");
     }
 
     if (!LoadLibraryW(dll.c_str())) {
@@ -611,6 +715,19 @@ int Child(const std::wstring& role, const std::wstring& dll) {
             r = getRect();
             Check(EqualRect(&r, &primary), L"arm expired: primary rect again");
             arm->untilTick = GetTickCount64() + 60000;  // armed while the DLL unloads: must not matter afterwards
+        }
+    }
+    if (role == L"explorer" || role == L"shellhost") {
+        // Every name in src/shellhook/symbol_list.h for the loaded images resolved and passed the sanity checks.
+        std::vector<BYTE> b = ReadFileBytes(SubDir(L"logs") + Format(L"\\shell-%s-%lu.log", role.c_str(), GetCurrentProcessId()));
+        std::string log(b.begin(), b.end());
+        auto has = [&](const char* t) { return log.find(t) != std::string::npos; };
+        Check(!has("symbol cache missing") && !has("REQUIRED symbol") && !has("optional symbol"), L"no missing/rejected symbols in the DLL log");
+        if (role == L"explorer") {
+            Check(has("resolved 10 symbols for taskbar.dll_"), L"taskbar.dll: 10/10 resolved");
+            Check(has("resolved 6 symbols for systemtray.dll_"), L"SystemTray.dll: 6/6 resolved");
+        } else {
+            Check(has("Quick Settings hooks installed (controlcenter.dll_"), L"ControlCenter.dll: 4/4 resolved");
         }
     }
     if (role == L"explorer") {
@@ -744,6 +861,7 @@ int wmain(int argc, wchar_t** argv) {
     if (cmd == L"symbols") return CmdSymbols(argc > 3 && !wcscmp(argv[2], L"--dir") ? argv[3] : L"");
     if (cmd == L"host") return CmdHost(argc > 2 ? argv[2] : L"");
     if (cmd == L"status") return CmdStatus();
+    if (cmd == L"bundle" && argc > 2) return CmdBundle(argv[2], argc > 4 && !wcscmp(argv[3], L"--from") ? argv[4] : L"");
     if (cmd == L"stacks" && argc > 2) return CmdStacks(_wtoi(argv[2]));
     if (cmd == L"selftest" && argc > 2) return selftest::Run(argv[2]);
     if (cmd == L"selftest-child" && argc > 3) return selftest::Child(argv[2], argv[3]);
@@ -751,6 +869,6 @@ int wmain(int argc, wchar_t** argv) {
         Sleep(INFINITE);
         return 0;
     }
-    wprintf(L"usage: shelldev symbols [--dir <dir>] | host [<ini>] | status | selftest <dll>\n");
+    wprintf(L"usage: shelldev symbols [--dir <dir>] | bundle <outDir> [--from <dir>] | host [<ini>] | status | selftest <dll>\n");
     return 2;
 }
