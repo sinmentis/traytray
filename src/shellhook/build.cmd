@@ -19,10 +19,10 @@ set S=%ROOT%\src\shellhook
 set D=%ROOT%\third_party\detours\src
 
 rem Detours (MIT), compiled from the vendored sources.
-cl /nologo /c /O1 /MT /W3 /Zi /Gy /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0x0A00 /DDETOUR_DEBUG=0 /Fo"%OBJ%\detours\\" /Fd"%OBJ%\detours\\" ^
+cl /nologo /MP /c /O1 /MT /W3 /Zi /FS /Gy /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0x0A00 /DDETOUR_DEBUG=0 /Fo"%OBJ%\detours\\" /Fd"%OBJ%\detours\\" ^
   "%D%\detours.cpp" "%D%\disasm.cpp" "%D%\modules.cpp" || goto :fail
 
-set CFLAGS=/nologo /c /std:c++20 /O2 /MT /EHsc /W3 /Zi /Gy /bigobj /permissive- /Zc:preprocessor /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I"%D%" /Fo"%OBJ%\\" /Fd"%OBJ%\\"
+set CFLAGS=/nologo /MP /c /std:c++20 /O2 /MT /EHsc /W3 /Zi /FS /Gy /bigobj /permissive- /Zc:preprocessor /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I"%D%" /Fo"%OBJ%\\" /Fd"%OBJ%\\"
 rc /nologo /I"%ROOT%\src\common" /I"%ROOT%\build\gen" /fo"%OBJ%\traytray_shell.res" "%S%\traytray_shell.rc" || goto :fail
 cl %CFLAGS% "%S%\shell.cpp" "%S%\hooks.cpp" "%S%\multi_tray_mod.cpp" "%S%\shellhost_qs.cpp" "%S%\ime.cpp" "%ROOT%\src\common\tt_common.cpp" || goto :fail
 link /nologo /DLL /DEBUG /OPT:REF /OPT:ICF /PDB:"%OBJ%\traytray_shell.pdb" /OUT:"%OUT%\traytray_shell.dll" ^
@@ -31,8 +31,8 @@ link /nologo /DLL /DEBUG /OPT:REF /OPT:ICF /PDB:"%OBJ%\traytray_shell.pdb" /OUT:
   user32.lib gdi32.lib comctl32.lib shell32.lib ole32.lib oleaut32.lib runtimeobject.lib version.lib advapi32.lib shcore.lib || goto :fail
 if /i "%~1"=="dll" goto :ok
 
-cl /nologo /std:c++20 /O1 /MT /EHsc /W3 /utf-8 /Zi /DUNICODE /D_UNICODE /DNOMINMAX /Fo"%OBJ%\\" /Fd"%OBJ%\\" ^
-  "%ROOT%\tools\shelldev\shelldev.cpp" "%ROOT%\src\common\tt_common.cpp" /Fe"%OUT%\shelldev.exe" /link /DEBUG /PDB:"%OBJ%\shelldev.pdb" || goto :fail
+cl /nologo /std:c++20 /O1 /MT /EHsc /W3 /utf-8 /Zi /FS /DUNICODE /D_UNICODE /DNOMINMAX /Fo"%OBJ%\\" /Fd"%OBJ%\\" ^
+  "%ROOT%\tools\shelldev\shelldev.cpp" "%OBJ%\tt_common.obj" /Fe"%OUT%\shelldev.exe" /link /DEBUG /PDB:"%OBJ%\shelldev.pdb" || goto :fail
 :ok
 echo BUILD OK
 exit /b 0

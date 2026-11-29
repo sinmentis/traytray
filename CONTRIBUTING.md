@@ -18,6 +18,7 @@ Windows updates are the most common cause of breakage. If TrayTray stopped worki
 - Visual Studio 2022 Build Tools with *Desktop development with C++* (MSVC v143, Windows SDK 10.0.26100)
 - .NET 10 SDK
 - `build.cmd` builds all components into `build\bin` and runs the unit tests
+- `build.cmd test` builds and runs only the unit tests
 - `build.cmd release` followed by `powershell -ExecutionPolicy Bypass -File tools\package.ps1` produces the release zip in `dist\`
 
 | Component | Path | Build |
