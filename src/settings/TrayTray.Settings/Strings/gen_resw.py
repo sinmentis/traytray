@@ -44,8 +44,11 @@ S = {
 
     # Layout page
     "Breaker_Title": ("Enhancement stopped for safety", "为安全起见已停止增强"),
-    "Breaker_Message": ("Explorer restarted repeatedly after TrayTray was applied, so TrayTray switched back to the native Windows layout. TrayTray keeps running; turn the enhancement on again in Settings to retry.",
-                        "应用 TrayTray 后资源管理器多次重启，因此 TrayTray 已切换回 Windows 原生布局。TrayTray 仍在运行；可在“设置”中重新开启增强以重试。"),
+    "Breaker_Message": ("Explorer restarted repeatedly after TrayTray was applied, so TrayTray switched back to the native Windows layout. TrayTray keeps running; choose Resume to retry.",
+                        "应用 TrayTray 后资源管理器多次重启，因此 TrayTray 已切换回 Windows 原生布局。TrayTray 仍在运行；选择“恢复”可重试。"),
+    "Emergency_Title": ("Native layout restored", "已恢复原生布局"),
+    "Emergency_Message": ("An emergency restore (Ctrl+Alt+Shift+F12 or \"traytray.exe --restore\") switched back to the native Windows layout. TrayTray keeps running; choose Resume to apply your layout again.",
+                          "紧急恢复（Ctrl+Alt+Shift+F12 或 \"traytray.exe --restore\"）已切换回 Windows 原生布局。TrayTray 仍在运行；选择“恢复”可重新应用你的布局。"),
     "Resume": ("Resume", "恢复"),
     "Paused_Title": ("TrayTray is paused", "TrayTray 已暂停"),
     "Paused_Message": ("Windows' native layout is in use. Your configuration is kept.", "当前使用 Windows 原生布局。你的配置会被保留。"),

@@ -35,7 +35,9 @@
   <data name="On" xml:space="preserve"><value>On</value></data>
   <data name="Off" xml:space="preserve"><value>Off</value></data>
   <data name="Breaker_Title" xml:space="preserve"><value>Enhancement stopped for safety</value></data>
-  <data name="Breaker_Message" xml:space="preserve"><value>Explorer restarted repeatedly after TrayTray was applied, so TrayTray switched back to the native Windows layout. TrayTray keeps running; turn the enhancement on again in Settings to retry.</value></data>
+  <data name="Breaker_Message" xml:space="preserve"><value>Explorer restarted repeatedly after TrayTray was applied, so TrayTray switched back to the native Windows layout. TrayTray keeps running; choose Resume to retry.</value></data>
+  <data name="Emergency_Title" xml:space="preserve"><value>Native layout restored</value></data>
+  <data name="Emergency_Message" xml:space="preserve"><value>An emergency restore (Ctrl+Alt+Shift+F12 or "traytray.exe --restore") switched back to the native Windows layout. TrayTray keeps running; choose Resume to apply your layout again.</value></data>
   <data name="Resume" xml:space="preserve"><value>Resume</value></data>
   <data name="Paused_Title" xml:space="preserve"><value>TrayTray is paused</value></data>
   <data name="Paused_Message" xml:space="preserve"><value>Windows' native layout is in use. Your configuration is kept.</value></data>

@@ -36,7 +36,13 @@ public sealed partial class LayoutPage : UserControl
         StatusBars.Children.Clear();
         if (st.BreakerTripped || st.Sentinel)
         {
-            StatusBars.Children.Add(Ui.Bar(InfoBarSeverity.Error, S.Get("Breaker_Title"), S.Get("Breaker_Message")));
+            // Both stop the enhancement while the config stays enabled; Resume clears the breaker/sentinel.
+            var resume = new Button { Content = S.Get("Resume") };
+            resume.Click += async (_, _) => await Run(() => _svc.SetEnabled(true));
+            StatusBars.Children.Add(st.BreakerTripped
+                ? Ui.Bar(InfoBarSeverity.Error, S.Get("Breaker_Title"), S.Get("Breaker_Message"), resume)
+                : Ui.Bar(InfoBarSeverity.Warning, S.Get("Emergency_Title"), S.Get("Emergency_Message"), resume));
+            return;
         }
         if (!st.Enabled)
         {

@@ -35,7 +35,9 @@
   <data name="On" xml:space="preserve"><value>开</value></data>
   <data name="Off" xml:space="preserve"><value>关</value></data>
   <data name="Breaker_Title" xml:space="preserve"><value>为安全起见已停止增强</value></data>
-  <data name="Breaker_Message" xml:space="preserve"><value>应用 TrayTray 后资源管理器多次重启，因此 TrayTray 已切换回 Windows 原生布局。TrayTray 仍在运行；可在“设置”中重新开启增强以重试。</value></data>
+  <data name="Breaker_Message" xml:space="preserve"><value>应用 TrayTray 后资源管理器多次重启，因此 TrayTray 已切换回 Windows 原生布局。TrayTray 仍在运行；选择“恢复”可重试。</value></data>
+  <data name="Emergency_Title" xml:space="preserve"><value>已恢复原生布局</value></data>
+  <data name="Emergency_Message" xml:space="preserve"><value>紧急恢复（Ctrl+Alt+Shift+F12 或 "traytray.exe --restore"）已切换回 Windows 原生布局。TrayTray 仍在运行；选择“恢复”可重新应用你的布局。</value></data>
   <data name="Resume" xml:space="preserve"><value>恢复</value></data>
   <data name="Paused_Title" xml:space="preserve"><value>TrayTray 已暂停</value></data>
   <data name="Paused_Message" xml:space="preserve"><value>当前使用 Windows 原生布局。你的配置会被保留。</value></data>
