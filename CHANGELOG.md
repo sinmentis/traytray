@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-30
+
+### Added
+- Multi-language support across Settings UI and system tray menu/notifications: English (`en-US`), Simplified Chinese (`zh-CN`), Japanese (`ja-JP`), Spanish (`es-ES`), and German (`de-DE`). Follows the Windows display language automatically, or can be overridden via `--lang`.
+
 ## [1.0.0] - 2026-11-30
 
 First stable release. Tested on Windows 11 build 26300.10075 (x64); see [docs/compatibility.md](docs/compatibility.md).
@@ -27,6 +32,7 @@ First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [d
 - Recovery: emergency hotkey (Ctrl+Alt+Shift+F12), `--restore`, crash-loop protection, automatic re-injection after Explorer restarts.
 - Settings window in English and Simplified Chinese.
 
-[Unreleased]: https://github.com/sinmentis/traytray/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/sinmentis/traytray/releases/tag/v2.0.0
 [1.0.0]: https://github.com/sinmentis/traytray/releases/tag/v1.0.0
 [0.1.0]: https://github.com/sinmentis/traytray/releases/tag/v0.1.0

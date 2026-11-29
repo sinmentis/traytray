@@ -8,7 +8,7 @@ namespace TrayTray.Settings;
 
 public static partial class Program
 {
-    /// <summary>Command line: [--page layout|icons|settings] [--lang en-US|zh-CN] [--pipe name] [--trace file]</summary>
+    /// <summary>Command line: [--page layout|icons|settings] [--lang en-US|zh-CN|ja-JP|es-ES|de-DE] [--pipe name] [--trace file]</summary>
     public static string Arg(string name)
     {
         var argv = Environment.GetCommandLineArgs();

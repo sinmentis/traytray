@@ -26,7 +26,7 @@
     <SelfContained>true</SelfContained>
     <InvariantGlobalization>false</InvariantGlobalization>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
-    <SatelliteResourceLanguages>en-US;zh-CN</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>en-US;zh-CN;ja-JP;es-ES;de-DE</SatelliteResourceLanguages>
     <DefaultLanguage>en-US</DefaultLanguage>
   </PropertyGroup>
   <PropertyGroup>
@@ -49,12 +49,12 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
   </ItemGroup>
   <!-- SDK 10.0.204 bundles runtime 10.0.8 (NU1903 advisory); ship the patched servicing release instead. -->
-  <!-- Keep only the WinUI resource folders for languages this UI ships (en, zh). -->
+  <!-- Keep only the WinUI resource folders for languages this UI ships (en, zh, ja, es, de). -->
   <Target Name="PruneLanguageFolders" AfterTargets="Publish">
     <ItemGroup>
       <_LangDir Include="$([System.IO.Directory]::GetDirectories('$(PublishDir)'))" />
       <_LangDirToDelete Include="@(_LangDir)"
-          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^[a-z]{2,3}(-[A-Za-z]+)*$')) and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^(en|zh)(-|$)', RegexOptions.IgnoreCase))" />
+          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^[a-z]{2,3}(-[A-Za-z]+)*$')) and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^(en|zh|ja|es|de)(-|$)', RegexOptions.IgnoreCase))" />
     </ItemGroup>
     <RemoveDir Directories="@(_LangDirToDelete)" />
   </Target>

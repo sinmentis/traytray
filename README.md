@@ -18,6 +18,7 @@ The tray appears inside the native Windows 11 taskbar, so icons, menus, tooltips
 - **Safe to stop.** Exit, pause, a crash or an unsupported Windows update all return the native taskbar. Nothing is installed into Explorer permanently.
 - **Small.** The background process uses under 3 MB of memory and no measurable CPU. The settings window runs only while open.
 - **Private.** No account, no telemetry, works offline.
+- **Localized.** Follows your Windows display language: English, Simplified Chinese, Japanese, Spanish, and German.
 
 ## Screenshots
 
