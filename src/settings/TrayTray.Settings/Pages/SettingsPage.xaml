@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TrayTray.Settings.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="4">
+        <TextBlock x:Uid="SettingsTitle" Text="Settings" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,8" />
+
+        <TextBlock x:Uid="EnhancementHeader" Text="Enhancement" Style="{StaticResource SectionHeaderStyle}" />
+        <StackPanel x:Name="EnhancementPanel" Spacing="4" />
+
+        <TextBlock x:Uid="GeneralHeader" Text="General" Style="{StaticResource SectionHeaderStyle}" />
+        <StackPanel x:Name="GeneralPanel" Spacing="4" />
+
+        <TextBlock x:Uid="LimitationsHeader" Text="Known limitations" Style="{StaticResource SectionHeaderStyle}" />
+        <Border Style="{StaticResource CardStyle}">
+            <StackPanel x:Name="LimitationsPanel" Spacing="8" />
+        </Border>
+
+        <TextBlock x:Uid="AboutHeader" Text="About" Style="{StaticResource SectionHeaderStyle}" />
+        <Border Style="{StaticResource CardStyle}">
+            <StackPanel x:Name="AboutPanel" Spacing="6" />
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>
+    <RootNamespace>TrayTray.Settings</RootNamespace>
+    <AssemblyName>TrayTray.Settings</AssemblyName>
+    <Version>0.1.0</Version>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <UseWinUI>true</UseWinUI>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Unpackaged, no WinAppSDK runtime installer needed. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <!-- Native AOT: no .NET runtime prerequisite, fast start. -->
+    <PublishAot>true</PublishAot>
+    <SelfContained>true</SelfContained>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <SatelliteResourceLanguages>en-US;zh-CN</SatelliteResourceLanguages>
+    <DefaultLanguage>en-US</DefaultLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+  </ItemGroup>
+  <!-- SDK 10.0.204 bundles runtime 10.0.8 (NU1903 advisory); ship the patched servicing release instead. -->
+  <!-- Keep only the WinUI resource folders for languages this UI ships (en, zh). -->
+  <Target Name="PruneLanguageFolders" AfterTargets="Publish">
+    <ItemGroup>
+      <_LangDir Include="$([System.IO.Directory]::GetDirectories('$(PublishDir)'))" />
+      <_LangDirToDelete Include="@(_LangDir)"
+          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^[a-z]{2,3}(-[A-Za-z]+)*$')) and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^(en|zh)(-|$)', RegexOptions.IgnoreCase))" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_LangDirToDelete)" />
+  </Target>
+  <Target Name="UsePatchedRuntime" BeforeTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <KnownFrameworkReference Update="@(KnownFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.NETCore.App' and '%(TargetFramework)' == 'net10.0'" LatestRuntimeFrameworkVersion="10.0.15" />
+      <KnownILCompilerPack Update="@(KnownILCompilerPack)" Condition="'%(TargetFramework)' == 'net10.0'" ILCompilerPackVersion="10.0.15" />
+    </ItemGroup>
+  </Target>
+</Project>
