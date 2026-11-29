@@ -8,7 +8,8 @@
 
 namespace tt {
 
-enum class InjectResult { Ok, AlreadyLoaded, Refused, Failed };
+// AccessDenied: protected host (some ShellHost.exe instances); skipped, not a failure.
+enum class InjectResult { Ok, AlreadyLoaded, Refused, AccessDenied, Failed };
 
 // Caller must hold the watchdog role (controller). Refuses when the sentinel exists.
 InjectResult InjectDll(DWORD pid, const std::wstring& dllPath, std::wstring* detail);

@@ -437,7 +437,7 @@ void Controller::OnInjectDone(InjectJob* job) {
   for (size_t i = 0; i < job->results.size(); ++i) {
     auto [pid, r] = job->results[i];
     const wchar_t* rs = r == InjectResult::Ok ? L"OK" : r == InjectResult::AlreadyLoaded ? L"already loaded"
-                      : r == InjectResult::Refused ? L"refused" : L"FAILED";
+                      : r == InjectResult::Refused ? L"refused" : r == InjectResult::AccessDenied ? L"skipped (access denied, protected host)" : L"FAILED";
     Log(kComp, L"inject pid %u (%s): %s %s", pid, ProcessName(pid).c_str(), rs, job->details[i].c_str());
     for (auto& t : targets_)
       if (t.pid == pid) {
@@ -445,6 +445,8 @@ void Controller::OnInjectDone(InjectJob* job) {
         // AlreadyLoaded only happens while a previous copy is still unloading (pause/resume): retry
         // on the next poll. Refused = gate closed (sentinel/DLL missing): retry once it reopens.
         if (r == InjectResult::AlreadyLoaded || r == InjectResult::Refused) t.attempted = false, t.injectedAt = 0;
+        // Never touched: does not count toward the crash-loop breaker; not retried for this instance.
+        if (r == InjectResult::AccessDenied) t.injectedAt = 0, t.lastError = L"protected process; not injected";
       }
     any = any || r == InjectResult::Ok;
   }

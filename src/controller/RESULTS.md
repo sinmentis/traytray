@@ -10,8 +10,8 @@ Logs: `%LOCALAPPDATA%\TrayTray\logs\controller.log`. Test scripts: `tests\ipc.ps
 | Pipe is never shared: refuses a squatted name, retries every 5 s | ✅ | sibling mock held the name |
 | Monitor model: DisplayConfig device-path ids, names, physical rects, DPI, index | ✅ | getState |
 | setLayout: primary id ignored, disconnected kept (`connected:false`, `rect:null`), ShellState flags written | ✅ | `--status` dump |
-| Effective layout: empty connected∩configured → primary shown; unplug/replug | ✅ unit · ⚪ runtime hot-plug | |
-| `effectiveTray` from real ShellStatus (paused/no hook → native) | 🟡 code fixed, re-run pending | |
+| Effective layout: empty connected∩configured → primary shown; unplug/replug | ✅ unit · ⚪ runtime hot-plug (needs display switch, user approval) | |
+| `effectiveTray` from real ShellStatus (paused/no hook → native); `requestedTray` added | ✅ with real DLL | `tests\rt-e2e.ps1` |
 | identifyMonitors overlays (centered, numbered, auto-close) | ✅ | screenshots |
 | Config `%APPDATA%\TrayTray\config.json`, ledger, autostart Run key | ✅ | |
 | Pause / resume / restoreNative (no hooks loaded) | ✅ healthy → no Explorer restart | |

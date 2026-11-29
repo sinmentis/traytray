@@ -15,12 +15,17 @@ Add-Type -Namespace U -Name N -MemberDefinition @'
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint pid);
 [DllImport("user32.dll")] public static extern System.IntPtr SendMessageTimeout(System.IntPtr h, uint m, System.IntPtr w, System.IntPtr l, uint f, uint t, out System.IntPtr r);
 [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, System.IntPtr extra);
+[DllImport("kernel32.dll")] public static extern System.IntPtr OpenProcess(uint access, bool inherit, uint pid);
+[DllImport("kernel32.dll")] public static extern bool CloseHandle(System.IntPtr h);
 '@
 $clock = [Diagnostics.Stopwatch]::StartNew()
 function Log($m) { "{0,8:N1}s  {1}" -f ($clock.ElapsedMilliseconds / 1000), $m }
 function ShellPid { $p = 0; $h = [U.N]::FindWindow('Shell_TrayWnd', $null); if ($h -eq [IntPtr]::Zero) { return 0 }; [void][U.N]::GetWindowThreadProcessId($h, [ref]$p); $p }
 function TaskbarOk { $h = [U.N]::FindWindow('Shell_TrayWnd', $null); if ($h -eq [IntPtr]::Zero) { return $false }; $r = [IntPtr]::Zero; [U.N]::SendMessageTimeout($h, 0, 0, 0, 2, 1000, [ref]$r) -ne [IntPtr]::Zero }
-function Targets { @(ShellPid) + @(Get-Process ShellHost -ErrorAction SilentlyContinue | ? SessionId -eq (Get-Process -Id $PID).SessionId | % Id) | ? { $_ } }
+# Protected ShellHost instances deny access (the controller skips them too); only accessible hosts count.
+# Same rights the injector requests (CREATE_THREAD|VM_OPERATION|VM_WRITE|VM_READ|QUERY_INFORMATION|SYNCHRONIZE); handle only.
+function Accessible($procId) { $h = [U.N]::OpenProcess(0x0010043A, $false, $procId); if ($h -eq [IntPtr]::Zero) { return $false }; [void][U.N]::CloseHandle($h); $true }
+function Targets { @(ShellPid) + @(Get-Process ShellHost -ErrorAction SilentlyContinue | ? SessionId -eq (Get-Process -Id $PID).SessionId | % Id) | ? { $_ -and (Accessible $_) } }
 function Loaded($procId) { try { @((Get-Process -Id $procId).Modules | ? { $_.FileName -like "$injectDir*" }).Count -gt 0 } catch { $false } }
 function LoadedCount { @(Targets | ? { Loaded $_ }).Count }
 function WaitFor([scriptblock]$cond, [int]$timeoutS) { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt $timeoutS) { if (& $cond) { return [Math]::Round($sw.Elapsed.TotalSeconds, 2) }; Start-Sleep -Milliseconds 100 }; return -1 }

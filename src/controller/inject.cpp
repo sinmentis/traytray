@@ -26,7 +26,11 @@ InjectResult InjectDll(DWORD pid, const std::wstring& dllPath, std::wstring* det
   HANDLE proc = OpenProcess(PROCESS_CREATE_THREAD | PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ |
                                 PROCESS_QUERY_INFORMATION | SYNCHRONIZE,
                             FALSE, pid);
-  if (!proc) return fail(InjectResult::Failed, Format(L"OpenProcess failed: %u", GetLastError()));
+  if (!proc) {
+    DWORD e = GetLastError();
+    return fail(e == ERROR_ACCESS_DENIED ? InjectResult::AccessDenied : InjectResult::Failed,
+                Format(L"OpenProcess failed: %u", e));
+  }
   BOOL wow = FALSE;
   if (IsWow64Process(proc, &wow) && wow) {
     CloseHandle(proc);
