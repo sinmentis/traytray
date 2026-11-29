@@ -122,16 +122,25 @@ public sealed partial class MainWindow : Window
         if (connected) ErrorBar.IsOpen = ErrorBar.IsOpen && _svc.State is not null;
     }
 
-    private static string ControllerPath => Path.Combine(AppContext.BaseDirectory, "traytray.exe");
+    // Shipped layout: traytray.exe sits one level above settings\TrayTray.Settings.exe.
+    private static string ControllerPath
+    {
+        get
+        {
+            var sameDir = Path.Combine(AppContext.BaseDirectory, "traytray.exe");
+            return File.Exists(sameDir) ? sameDir : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "traytray.exe"));
+        }
+    }
 
     private void StartController_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(ControllerPath)
+            var path = ControllerPath;
+            Process.Start(new ProcessStartInfo(path)
             {
                 UseShellExecute = true,
-                WorkingDirectory = AppContext.BaseDirectory,
+                WorkingDirectory = Path.GetDirectoryName(path),
             });
             _startClicked = DateTime.Now;
             UpdateConnectionBar();

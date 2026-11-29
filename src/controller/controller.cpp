@@ -25,6 +25,7 @@
 #include "shellmem.h"
 #include "symbols.h"
 #include "systemicons.h"
+#include "tt_version.h"
 #include "util.h"
 
 namespace tt {
@@ -32,7 +33,7 @@ namespace tt {
 namespace {
 
 const wchar_t* kComp = L"controller";
-constexpr char kVersion[] = "0.1.0";
+constexpr char kVersion[] = TT_VERSION_FULL;
 
 constexpr UINT WM_APP_TRAY = WM_APP + 1;
 constexpr UINT WM_APP_IPC = WM_APP + 2;

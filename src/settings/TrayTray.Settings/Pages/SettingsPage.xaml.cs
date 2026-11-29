@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using System.Reflection;
 using TrayTray.Settings.Ipc;
 
 namespace TrayTray.Settings.Pages;
@@ -50,7 +51,7 @@ public sealed partial class SettingsPage : UserControl
             ((TextBlock)child.Children[1]).MaxWidth = 860;
         }
 
-        var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "";
+        var version = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
         AboutPanel.Children.Add(Ui.Text(S.F("About_Version", version), "BodyStrongTextBlockStyle"));
         AboutPanel.Children.Add(_controllerVersion);
         AboutPanel.Children.Add(Ui.Text(S.Get("About_License")));
