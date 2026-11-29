@@ -91,3 +91,12 @@ Explorer private bytes jumped +290 MB in the stock window without TrayTray. WS a
   - The watchdog must stay up after a breaker trip, or the controller restarts it; `--clear-sentinel` must not leave a gap.
   - Merge the S2 and S4 hooks into one ShellHost module.
   - Replace upstream's index-based monitor selection.
+
+## 7. Decisions (user, 2026-11-29)
+- D1: auto-adapt (symbols resolve + self-test → run; else native).
+- D2: bundled symbol caches + opt-in Microsoft symbol download, off by default.
+- D3: Win+A follows the cursor's monitor if it shows a tray, else the first tray monitor; Win+N native, documented.
+- D4: legacy tray-app menu placement is documented as a system limitation.
+- D5: C++ resident controller + C++/WinRT hook DLL (Detours); C# .NET 10 WinUI 3 on-demand settings UI.
+- §4 performance targets accepted.
+- Win11 23H2 / Win10 22H2 / ARM64 validation deferred.
