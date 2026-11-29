@@ -152,11 +152,21 @@ public sealed partial class LayoutPage : UserControl
             Child = grid,
         };
         ToolTipService.SetToolTip(tile, $"{m.Index}. {m.Name}\n{m.Width}×{m.Height}  ({m.Rect![0]}, {m.Rect[1]})\n{TrayStatusText(st, m)}");
-        if (!m.Primary)
+        if (m.Primary) return tile;
+
+        // Non-primary tiles are buttons so they work with keyboard and assistive tech too.
+        var button = new Button
         {
-            tile.Tapped += async (_, _) => await ToggleMonitor(m.Id, !m.ConfiguredTray);
-        }
-        return tile;
+            Content = tile,
+            Padding = new Thickness(0),
+            BorderThickness = new Thickness(0),
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            CornerRadius = new CornerRadius(4),
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button,
+            S.F("ShowTrayOn", m.Index) + ": " + S.Get(m.ConfiguredTray ? "On" : "Off"));
+        button.Click += async (_, _) => await ToggleMonitor(m.Id, !m.ConfiguredTray);
+        return button;
     }
 
     // ---- Monitor rows with the actual controls ----

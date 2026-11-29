@@ -12,6 +12,7 @@ public sealed partial class MainWindow : Window
     private readonly ControllerService _svc;
     private readonly Dictionary<string, FrameworkElement> _pages = new();
     private readonly Button _startButton;
+    private DateTime _startClicked = DateTime.MinValue;
 
     public MainWindow(ControllerService svc, string startPage)
     {
@@ -40,6 +41,13 @@ public sealed partial class MainWindow : Window
             ErrorBar.IsOpen = true;
         };
         UpdateConnectionBar();
+
+        // While TrayTray is not running, keep the banner current (e.g. traytray.exe appears, start timeout).
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(2);
+        timer.Tick += (_, _) => { if (_svc.Status == ConnectionStatus.NotRunning) UpdateConnectionBar(); };
+        timer.Start();
+        Closed += (_, _) => timer.Stop();
 
         var item = Nav.MenuItems.OfType<NavigationViewItem>()
                        .FirstOrDefault(i => (string)i.Tag == startPage)
@@ -76,15 +84,23 @@ public sealed partial class MainWindow : Window
     {
         var connected = _svc.Status == ConnectionStatus.Connected;
         PageHost.IsEnabled = connected && _svc.State is not null;
+        PageHost.Opacity = connected ? 1 : 0.6; // last known values, possibly stale
         ConnectionBar.ActionButton = null;
         switch (_svc.Status)
         {
             case ConnectionStatus.Connected:
                 ConnectionBar.IsOpen = false;
+                _startClicked = DateTime.MinValue;
                 break;
             case ConnectionStatus.Connecting:
                 ConnectionBar.Severity = InfoBarSeverity.Informational;
                 ConnectionBar.Title = S.Get("Conn_Connecting");
+                ConnectionBar.Message = "";
+                ConnectionBar.IsOpen = true;
+                break;
+            case ConnectionStatus.NotRunning when DateTime.Now - _startClicked < TimeSpan.FromSeconds(10):
+                ConnectionBar.Severity = InfoBarSeverity.Informational;
+                ConnectionBar.Title = S.Get("Conn_Starting");
                 ConnectionBar.Message = "";
                 ConnectionBar.IsOpen = true;
                 break;
@@ -117,10 +133,8 @@ public sealed partial class MainWindow : Window
                 UseShellExecute = true,
                 WorkingDirectory = AppContext.BaseDirectory,
             });
-            ConnectionBar.Severity = InfoBarSeverity.Informational;
-            ConnectionBar.Title = S.Get("Conn_Starting");
-            ConnectionBar.Message = "";
-            ConnectionBar.ActionButton = null;
+            _startClicked = DateTime.Now;
+            UpdateConnectionBar();
         }
         catch (Exception ex)
         {

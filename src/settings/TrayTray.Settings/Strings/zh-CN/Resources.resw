@@ -90,6 +90,7 @@
   <data name="RestorePrefs_Title" xml:space="preserve"><value>还原 Windows 图标偏好</value></data>
   <data name="RestorePrefs_Description" xml:space="preserve"><value>重新隐藏由“显示所有图标”显示出来的图标。此后你自己更改过的图标保持不变。</value></data>
   <data name="IconsListHeader" xml:space="preserve"><value>通知区域图标（{0}）</value></data>
+  <data name="UnnamedIcon" xml:space="preserve"><value>未命名图标</value></data>
   <data name="Unmanageable" xml:space="preserve"><value>无法在此管理</value></data>
   <data name="State_Unmanaged" xml:space="preserve"><value>由 Windows 控制</value></data>
   <data name="State_promoted" xml:space="preserve"><value>始终显示</value></data>

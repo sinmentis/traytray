@@ -109,7 +109,7 @@ public sealed partial class IconsPage : UserControl
         if (!string.IsNullOrWhiteSpace(i.Name)) return i.Name;
         if (!string.IsNullOrWhiteSpace(i.Tooltip)) return i.Tooltip.Split('\n')[0];
         if (!string.IsNullOrWhiteSpace(i.Exe)) return Path.GetFileNameWithoutExtension(i.Exe);
-        return i.Id;
+        return S.Get("UnnamedIcon");
     }
 
     internal Task SetPromoted(string id, bool on) => _svc.SetIconPromoted(id, on);

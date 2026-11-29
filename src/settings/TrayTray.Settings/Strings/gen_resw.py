@@ -106,6 +106,7 @@ S = {
     "RestorePrefs_Description": ("Hides again the icons that \"Show all\" made visible. Icons you changed yourself since then are kept as they are.",
                                  "重新隐藏由“显示所有图标”显示出来的图标。此后你自己更改过的图标保持不变。"),
     "IconsListHeader": ("Notification area icons ({0})", "通知区域图标（{0}）"),
+    "UnnamedIcon": ("Unnamed icon", "未命名图标"),
     "Unmanageable": ("Can't be managed here", "无法在此管理"),
     "State_Unmanaged": ("Controlled by Windows", "由 Windows 控制"),
     "State_promoted": ("Always shown", "始终显示"),

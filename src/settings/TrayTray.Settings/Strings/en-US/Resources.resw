@@ -90,6 +90,7 @@
   <data name="RestorePrefs_Title" xml:space="preserve"><value>Restore Windows icon preferences</value></data>
   <data name="RestorePrefs_Description" xml:space="preserve"><value>Hides again the icons that "Show all" made visible. Icons you changed yourself since then are kept as they are.</value></data>
   <data name="IconsListHeader" xml:space="preserve"><value>Notification area icons ({0})</value></data>
+  <data name="UnnamedIcon" xml:space="preserve"><value>Unnamed icon</value></data>
   <data name="Unmanageable" xml:space="preserve"><value>Can't be managed here</value></data>
   <data name="State_Unmanaged" xml:space="preserve"><value>Controlled by Windows</value></data>
   <data name="State_promoted" xml:space="preserve"><value>Always shown</value></data>

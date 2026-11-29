@@ -47,10 +47,13 @@ Console.WriteLine($"MockController on \\\\.\\pipe\\{pipeName} ({mock.Monitors.Co
 
 var sec = new PipeSecurity();
 sec.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User!, PipeAccessRights.FullControl, AccessControlType.Allow));
+var first = true;
 while (true)
 {
+    // FirstPipeInstance on the first server makes a second mock (or a running traytray.exe) fail loudly.
     var server = NamedPipeServerStreamAcl.Create(pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
-        PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, sec);
+        PipeTransmissionMode.Byte, PipeOptions.Asynchronous | (first ? PipeOptions.FirstPipeInstance : 0), 0, 0, sec);
+    first = false;
     await server.WaitForConnectionAsync();
     _ = Task.Run(() => mock.Serve(server));
 }
