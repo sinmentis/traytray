@@ -54,7 +54,11 @@ constexpr ULONGLONG kQuickDeathWindowMs = 600000;
 constexpr size_t kQuickDeathThreshold = 2;
 constexpr ULONGLONG kExplorerMinAgeMs = 6000;   // let the taskbars settle after (re)start
 constexpr ULONGLONG kShellHostMinAgeMs = 3000;
-constexpr UINT kPollMs = 5000;
+// ShellHost discovery needs a process snapshot (~10 ms CPU), so poll fast only right after a shell process
+// exited (ShellHost recycles), otherwise rarely; Explorer restarts are caught by TaskbarCreated.
+constexpr UINT kPollMs = 30000;
+constexpr UINT kFastPollMs = 2000;
+constexpr ULONGLONG kFastPollWindowMs = 60000;
 
 enum MenuId : UINT { M_SETTINGS = 100, M_TOGGLE, M_RESTORE, M_IDENTIFY, M_EXIT };
 
@@ -156,6 +160,7 @@ class Controller {
   HICON trayIcon_ = nullptr;
   bool trayAdded_ = false;
   std::wstring notice_;
+  ULONGLONG fastPollUntil_ = 0;
 
   std::mutex sysMu_;
   std::vector<std::string> sysIcons_;
@@ -364,7 +369,7 @@ void Controller::Evaluate() {
   }
 
   bool want = HooksWanted();
-  if (want) SetTimer(wnd_, T_POLL, kPollMs, nullptr);
+  if (want) SetTimer(wnd_, T_POLL, GetTickCount64() < fastPollUntil_ ? kFastPollMs : kPollMs, nullptr);
   else KillTimer(wnd_, T_POLL);
   if (!want || injectBusy_) return;
 
@@ -487,6 +492,7 @@ void Controller::OnTargetExit(size_t i) {
       return;
     }
   }
+  fastPollUntil_ = now + kFastPollWindowMs;
   SetTimer(wnd_, T_EVAL, 1000, nullptr);
   NotifyStateSoon();
 }
