@@ -29,6 +29,13 @@
     <SatelliteResourceLanguages>en-US;zh-CN</SatelliteResourceLanguages>
     <DefaultLanguage>en-US</DefaultLanguage>
   </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>..\..\..\assets\traytray.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\..\assets\traytray.ico" Link="TrayTray.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- Version comes from the repository VERSION file; TT_BUILD_META is set by tools\gen-version.cmd. -->
   <PropertyGroup>
     <TtVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\..\VERSION').Trim())</TtVersion>

@@ -18,6 +18,7 @@ Windows updates are the most common cause of breakage. If TrayTray stopped worki
 - Visual Studio 2022 Build Tools with *Desktop development with C++* (MSVC v143, Windows SDK 10.0.26100)
 - .NET 10 SDK
 - `build.cmd` builds all components into `build\bin` and runs the unit tests
+- `build.cmd release` followed by `powershell -ExecutionPolicy Bypass -File tools\package.ps1` produces the release zip in `dist\`
 
 | Component | Path | Build |
 |---|---|---|
@@ -34,7 +35,7 @@ Windows updates are the most common cause of breakage. If TrayTray stopped worki
 - Inject only through `traytray.exe`, never from scripts.
 - Test on a machine or VM you can afford to have the taskbar flicker on.
 
-The settings UI can be developed without touching Explorer. Use the mock controller: `src\settings\build.cmd mock`, then `TrayTray.Settings.exe --pipe TrayTray.Control.mock`.
+The settings UI can be developed without touching Explorer. Use the mock controller: `src\settings\build.cmd mock`, then `build\bin\settings\TrayTray.Settings.exe --pipe TrayTray.Control.mock`.
 
 ## Pull requests
 

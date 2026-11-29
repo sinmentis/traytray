@@ -62,7 +62,7 @@ Requirements: Visual Studio 2022 Build Tools (MSVC v143, Windows SDK 10.0.26100)
 build.cmd
 ```
 
-Binaries go to `build\bin`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, and [docs/architecture.md](docs/architecture.md) for how it works.
+Binaries go to `build\bin`; `build.cmd release` followed by `tools\package.ps1` produces the release zip. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, and [docs/architecture.md](docs/architecture.md) for how it works.
 
 ## License
 
