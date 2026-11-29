@@ -152,6 +152,7 @@ Unload first stops redirection, then waits synchronously for the taskbar thread 
 // ==/WindhawkModSettings==
 
 #include "windhawk_utils.h"
+#include "symbol_list.h"
 #include "tt_shell.h"
 
 #include <windows.h>
@@ -6221,37 +6222,37 @@ bool HookSystemTrayViewSymbols(HMODULE module) {
     // SystemTray.dll, Taskbar.View.dll
     WindhawkUtils::SYMBOL_HOOK systemTrayHooks[] = {
         {
-            {LR"(private: struct winrt::Windows::Foundation::Point __cdecl winrt::SystemTray::implementation::NotificationAreaIconsDataModel::GetInvocationPointRelativeToScreen(struct winrt::Windows::Foundation::Point const &))"},
+            {tt::symbols::kGetInvocationPointRelativeToScreen},
             &NotificationAreaIconsDataModel_GetInvocationPointRelativeToScreen_Original,
             NotificationAreaIconsDataModel_GetInvocationPointRelativeToScreen_Hook,
             true,
         },
         {
-            {LR"(private: struct winrt::Windows::Foundation::Rect __cdecl winrt::SystemTray::implementation::NotificationAreaIconsDataModel::GetIconBoundsRelativeToScreen(struct winrt::Windows::Foundation::Rect const &))"},
+            {tt::symbols::kGetIconBoundsRelativeToScreen},
             &NotificationAreaIconsDataModel_GetIconBoundsRelativeToScreen_Original,
             NotificationAreaIconsDataModel_GetIconBoundsRelativeToScreen_Hook,
             true,
         },
         {
-            {LR"(struct tagRECT __cdecl GetScreenRectFromXamlElement(struct winrt::Windows::UI::Xaml::FrameworkElement,struct HWND__ *))"},
+            {tt::symbols::kGetScreenRectFromXamlElement},
             &GetScreenRectFromXamlElement_Original,
             GetScreenRectFromXamlElement_Hook,
             true,
         },
         {
-            {LR"(private: struct tagRECT __cdecl winrt::SystemTray::implementation::DragDropManager::ScreenRectForElement(struct winrt::Windows::UI::Xaml::FrameworkElement const &,struct HWND__ *))"},
+            {tt::symbols::kDragDropScreenRectForElement},
             &DragDropManager_ScreenRectForElement_Original,
             DragDropManager_ScreenRectForElement_Hook,
             true,
         },
         {
-            {LR"(private: struct tagPOINT __cdecl winrt::SystemTray::implementation::DragDropManager::ElementPointToScreenPoint(struct winrt::SystemTray::implementation::NotifyIconView const &,struct HWND__ *,struct winrt::Windows::UI::Xaml::Input::PointerRoutedEventArgs const &))"},
+            {tt::symbols::kDragDropElementPointToScreenPoint},
             &DragDropManager_ElementPointToScreenPoint_Original,
             DragDropManager_ElementPointToScreenPoint_Hook,
             true,
         },
         {
-            {LR"(private: bool __cdecl winrt::SystemTray::implementation::DragDropManager::HitTestChevron(struct tagPOINT))"},
+            {tt::symbols::kDragDropHitTestChevron},
             &DragDropManager_HitTestChevron_Original,
             DragDropManager_HitTestChevron_Hook,
             true,
@@ -6310,45 +6311,45 @@ bool HookTaskbarDllSymbols() {
 
     WindhawkUtils::SYMBOL_HOOK taskbarDllHooks[] = {
         {
-            {LR"(const CTaskBand::`vftable'{for `ITaskListWndSite'})"},
+            {tt::symbols::kCTaskBandSiteVftable},
             &CTaskBand_ITaskListWndSite_vftable,
         },
         {
-            {LR"(const CSecondaryTaskBand::`vftable'{for `ITaskListWndSite'})"},
+            {tt::symbols::kCSecondaryTaskBandSiteVftable},
             &CSecondaryTaskBand_ITaskListWndSite_vftable,
         },
         {
-            {LR"(public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CTaskBand::GetTaskbarHost(void)const )"},
+            {tt::symbols::kCTaskBandGetTaskbarHost},
             &CTaskBand_GetTaskbarHost_Original,
         },
         {
-            {LR"(public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CSecondaryTaskBand::GetTaskbarHost(void)const )"},
+            {tt::symbols::kCSecondaryTaskBandGetTaskbarHost},
             &CSecondaryTaskBand_GetTaskbarHost_Original,
         },
         {
-            {LR"(public: int __cdecl TaskbarHost::FrameHeight(void)const )"},
+            {tt::symbols::kTaskbarHostFrameHeight},
             &TaskbarHost_FrameHeight_Original,
         },
         {
-            {LR"(public: void __cdecl std::_Ref_count_base::_Decref(void))"},
+            {tt::symbols::kRefCountBaseDecref},
             &std__Ref_count_base__Decref_Original,
         },
         {
-            {LR"(public: virtual void __cdecl TrayUI::StartTaskbar(void))"},
+            {tt::symbols::kTrayUIStartTaskbar},
             &TrayUI_StartTaskbar_Original,
             TrayUI_StartTaskbar_Hook,
         },
         {
-            {LR"(public: long __cdecl TrayUI::_SetStuckMonitor(struct HMONITOR__ *))"},
+            {tt::symbols::kTrayUISetStuckMonitor},
             &TrayUI__SetStuckMonitor_Original,
             TrayUI__SetStuckMonitor_Hook,
         },
         {
-            {LR"(public: virtual struct HWND__ * __cdecl CSecondaryTray::GetTrayWindow(void))"},
+            {tt::symbols::kCSecondaryTrayGetTrayWindow},
             &CSecondaryTray_GetTrayWindow_Original,
         },
         {
-            {LR"(public: virtual void __cdecl CSecondaryTray::InitModelAndHost(struct winrt::WindowsUdk::UI::Shell::TaskbarModel))"},
+            {tt::symbols::kCSecondaryTrayInitModelAndHost},
             &CSecondaryTray_InitModelAndHost_Original,
             CSecondaryTray_InitModelAndHost_Hook,
         },

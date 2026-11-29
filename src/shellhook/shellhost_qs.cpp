@@ -5,6 +5,7 @@
 // Target: explicit arm from a click on a copied control-center button (explorer, Local\TrayTray.FlyoutArm), else
 // D3 (winAFollowsCursor): the cursor's monitor if it shows a tray, otherwise the first tray monitor.
 #include "windhawk_utils.h"
+#include "symbol_list.h"
 
 #include <shellscalingapi.h>
 
@@ -217,10 +218,10 @@ QsResult InstallQuickSettingsHooks(std::wstring* reason) {
     HMODULE cc = GetModuleHandleW(L"ControlCenter.dll");
     if (!cc) return QsResult::NotLoaded;
     std::vector<std::vector<std::wstring>> names = {
-        {L"struct tagRECT __cdecl ControlCenterUtilities::GetPrimaryMonitorRect(void)"},
-        {L"struct tagRECT __cdecl ControlCenterUtilities::GetPrimaryMonitorWorkArea(void)"},
-        {L"unsigned int __cdecl ControlCenterUtilities::GetPrimaryMonitorDPI(void)"},
-        {L"private: void __cdecl winrt::ControlCenter::ControlCenterApplication::ShowAndPositionWindow(void)"},
+        {tt::symbols::kGetPrimaryMonitorRect},
+        {tt::symbols::kGetPrimaryMonitorWorkArea},
+        {tt::symbols::kGetPrimaryMonitorDPI},
+        {tt::symbols::kShowAndPositionWindow},
     };
     void* hooks[] = {reinterpret_cast<void*>(Hook_GetPrimaryMonitorRect), reinterpret_cast<void*>(Hook_GetPrimaryMonitorWorkArea),
                      reinterpret_cast<void*>(Hook_GetPrimaryMonitorDPI), reinterpret_cast<void*>(Hook_ShowAndPositionWindow)};

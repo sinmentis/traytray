@@ -194,14 +194,14 @@ bool ResolveSymbols(HMODULE module, const std::vector<std::vector<std::wstring>>
     }
     LARGE_INTEGER size{};
     GetFileSizeEx(f, &size);
-    if (size.QuadPart <= 0 || size.QuadPart > (512ll << 20)) {
+    if (size.QuadPart < 0 || size.QuadPart > (512ll << 20)) {
         CloseHandle(f);
         *error = L"symbol cache unreadable: " + path;
         return false;
     }
     std::string data(static_cast<size_t>(size.QuadPart), '\0');
     DWORD read = 0;
-    BOOL readOk = ReadFile(f, data.data(), static_cast<DWORD>(data.size()), &read, nullptr);
+    BOOL readOk = data.empty() || ReadFile(f, data.data(), static_cast<DWORD>(data.size()), &read, nullptr);
     CloseHandle(f);
     if (!readOk || read != data.size()) {
         *error = L"symbol cache read failed: " + path;
