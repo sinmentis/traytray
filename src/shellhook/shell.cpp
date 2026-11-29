@@ -1,4 +1,4 @@
-// traytray_shell.dll lifecycle: one DLL for explorer.exe and ShellHost.exe (docs/contract.md).
+// traytray_shell.dll lifecycle: one DLL for explorer.exe and ShellHost.exe (docs/architecture.md).
 //  * reads Local\TrayTray.ShellState, writes its Local\TrayTray.ShellStatus slot (observed state only)
 //  * refuses (and leaves native) on sentinel, pre-signaled kill switch, missing controller/state, unknown host,
 //    or failed symbol resolution/self-test (D1 auto-adapt)

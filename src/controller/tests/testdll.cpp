@@ -1,4 +1,4 @@
-// traytray-testdll.dll (from tools/recovery, Phase 0) — harmless test payload honoring the TrayTray recovery contract.
+// traytray-testdll.dll — harmless test payload honoring the TrayTray recovery contract.
 //  * Refuses to load if the sentinel exists (DllMain returns FALSE).
 //  * Installs a counting WH_GETMESSAGE hook on the taskbar (Shell_TrayWnd) thread and shows a
 //    small click-through marker window so injection is visible.

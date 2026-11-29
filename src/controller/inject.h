@@ -1,4 +1,4 @@
-// Non-persistent remote-LoadLibraryW injection (ported from tools/recovery/inject.cpp, Phase 0).
+// Non-persistent remote-LoadLibraryW injection.
 // The DLL is copied to %LOCALAPPDATA%\TrayTray\inject\ first so build outputs never get locked and
 // recovery tooling can identify TrayTray modules by path. Ejection only via the kill switch.
 #pragma once

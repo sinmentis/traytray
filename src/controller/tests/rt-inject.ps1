@@ -1,5 +1,5 @@
 # Injection runtime test for traytray.exe. NEEDS A RUNTIME SLOT (restarts Explorer several times).
-# The script never injects: only the controller does. It uses the harmless Phase 0 test DLL.
+# The script never injects: only the controller does. It uses the harmless test DLL.
 #   pwsh -File src\controller\tests\rt-inject.ps1 [-SkipBreaker] [-SkipHotkey]
 [CmdletBinding()]
 param([switch]$SkipBreaker, [switch]$SkipHotkey, [switch]$SkipShellHost)

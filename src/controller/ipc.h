@@ -1,4 +1,4 @@
-// Settings UI <-> controller named-pipe JSON protocol (docs/contract.md).
+// Settings UI <-> controller named-pipe JSON protocol (docs/architecture.md).
 // Pipe \\.\pipe\TrayTray.Control.<SessionId>, current-user ACL, UTF-8, one JSON object per line.
 #pragma once
 #include <functional>

@@ -126,7 +126,7 @@ function Get-Taskbars { @(Get-TopWindows -Class 'Shell_TrayWnd') + @(Get-TopWind
 function Get-SecondaryTaskbar { Get-TopWindows -Class 'Shell_SecondaryTrayWnd' | Select -First 1 }
 function Get-TrayItems($Taskbar) { Format-Uia (Get-UiaAll (Get-UiaFromHwnd $Taskbar.Hwnd)) | ? { $_.Rect } }
 
-# IPC to the running controller (docs/contract.md). Returns the parsed result (throws on error).
+# IPC to the running controller (docs/architecture.md). Returns the parsed result (throws on error).
 function Invoke-Ipc([string]$Method, $Params = @{}) {
   $json = @{ id = 1; method = $Method; params = $Params } | ConvertTo-Json -Compress -Depth 6
   $line = (& "$script:Root\src\controller\tests\ipc.ps1" $json | Select -Last 1) -replace '^\[\d+ ms\] ', ''

@@ -1,6 +1,6 @@
 # Runtime test of the controller's icon model with our OWN test icons only (no injection).
 # Requires a running controller started with TRAYTRAY_SHOWALL_ONLY=testicon.exe (so show-all never
-# touches real entries) and the S1 test icon (spikes/s1-icons testicon.exe).
+# touches real entries) and the test icon (tools/testicon).
 #   $env:TRAYTRAY_PIPE='TrayTray.Control.dev'; $env:TRAYTRAY_SHOWALL_ONLY='testicon.exe'; build\bin\traytray.exe
 #   pwsh -File src\controller\tests\icons-rt.ps1 -TestIcon <path\testicon.exe>
 # Snapshots NotifyIconSettings first; deletes the test keys and restores UIOrderList afterwards.

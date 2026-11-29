@@ -1,4 +1,4 @@
-// Ported from tools/recovery/recovery_core.cpp (Phase 0, 35/35 runtime checks); registry snapshots dropped.
+// Recovery: kill switch, sentinel, Explorer health checks and restart.
 #include "recovery.h"
 
 #include <algorithm>

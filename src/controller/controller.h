@@ -1,4 +1,4 @@
-// traytray.exe resident controller (docs/contract.md).
+// traytray.exe resident controller (docs/architecture.md).
 #pragma once
 #include <string>
 

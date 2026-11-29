@@ -1,4 +1,4 @@
-// Controller <-> shell hook DLL contract (shared memory). See docs/contract.md.
+// Controller <-> shell hook DLL contract (shared memory). See docs/architecture.md.
 // POD only, no pointers; both sides must check `version` and `size`.
 #pragma once
 #include <windows.h>

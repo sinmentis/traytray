@@ -1,4 +1,4 @@
-// Dev-only mock of traytray.exe's settings pipe (docs/contract.md). Serves real monitor and
+// Dev-only mock of traytray.exe's settings pipe (docs/architecture.md). Serves real monitor and
 // NotifyIconSettings data read-only; every setter only changes in-memory state.
 //
 //   MockController [--scenario real|three] [--latency ms]

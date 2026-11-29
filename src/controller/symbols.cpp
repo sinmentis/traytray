@@ -1,4 +1,4 @@
-// PDB -> .sym resolver ported from spikes/s2-embed/src/prep.cpp (Phase 0 S2).
+// PDB -> .sym resolver.
 #include "symbols.h"
 
 #include "../common/tt_common.h"

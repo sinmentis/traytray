@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If your taskbar is broken right now, press Ctrl+Alt+Shift+F12 or run `traytray.exe --restore` first.
+  - type: input
+    id: version
+    attributes:
+      label: TrayTray version
+      description: Shown in Settings > About, or by `traytray.exe --status`.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and build
+      description: Run `winver`.
+      placeholder: Windows 11 24H2, build 26100.2605
+    validations:
+      required: true
+  - type: textarea
+    id: monitors
+    attributes:
+      label: Monitor setup
+      description: Number of monitors, resolution, scaling, arrangement and which one is primary.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Steps to reproduce, what you expected, what you saw. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `traytray.exe --status`
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from `%LOCALAPPDATA%\TrayTray\logs`. Review them for personal information before posting.
+      render: text

@@ -1,5 +1,5 @@
 // Tray icon model backed by HKCU\Control Panel\NotifyIconSettings (Windows = source of truth).
-// Rules verified in Phase 0 S1 (spikes/s1-icons/RESULTS.md):
+// Rules (verified on Windows 11 26300):
 //   IsPromoted absent = never decided (shown as hidden), 0 = user hid it, 1 = shown.
 //   Show-all only ever writes 1 to "absent" entries and records them in the ledger.
 #pragma once

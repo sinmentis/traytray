@@ -201,7 +201,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
   }
   HANDLE watchdog = CreateMutexW(nullptr, TRUE, kWatchdogMutexName);
   if (!watchdog || GetLastError() == ERROR_ALREADY_EXISTS) {
-    Log(L"controller", L"another TrayTray watchdog (Phase 0 traytray-watchdog?) is running; exiting");
+    Log(L"controller", L"another TrayTray watchdog is running; exiting");
     MessageBoxW(nullptr, L"Another TrayTray watchdog is already running. Close it first.", L"TrayTray",
                 MB_OK | MB_ICONWARNING);
     return 1;

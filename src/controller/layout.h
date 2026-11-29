@@ -1,4 +1,4 @@
-// Effective tray layout (pure; unit-tested). docs/contract.md "Config":
+// Effective tray layout (pure; unit-tested). docs/architecture.md "Config":
 //   effective = connected ∩ configured; if no secondary tray is effective, the primary tray is shown
 //   regardless of hidePrimaryTray (PRD: always >= 1 tray entry).
 #pragma once

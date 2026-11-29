@@ -1,4 +1,4 @@
-# Tiny IPC client for traytray.exe (docs/contract.md). Dev/test only.
+# Tiny IPC client for traytray.exe (docs/architecture.md). Dev/test only.
 #   powershell -File src\controller\tests\ipc.ps1 '{"id":1,"method":"getState"}' ['{"id":2,...}' ...]
 #   powershell -File src\controller\tests\ipc.ps1 -Listen 30 '{"id":1,"method":"subscribe"}'
 # Prints one response (or notification) per line; -Listen keeps reading notifications for N seconds.

@@ -13,7 +13,7 @@ public sealed class ControllerException(string code, string message) : Exception
 }
 
 /// <summary>
-/// Client side of the controller pipe (docs/contract.md): UTF-8, one JSON object per line,
+/// Client side of the controller pipe (docs/architecture.md): UTF-8, one JSON object per line,
 /// requests carry an id, notifications have none. Reconnects automatically.
 /// </summary>
 public sealed class ControllerClient

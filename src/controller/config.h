@@ -1,5 +1,5 @@
 // Controller config (%APPDATA%\TrayTray\config.json) and show-all ledger
-// (%LOCALAPPDATA%\TrayTray\iconledger.json). See docs/contract.md.
+// (%LOCALAPPDATA%\TrayTray\iconledger.json). See docs/architecture.md.
 #pragma once
 #include "json.h"
 

@@ -1,4 +1,4 @@
-// Recovery primitives (ported from tools/recovery/recovery_core.h, Phase 0).
+// Recovery primitives.
 #pragma once
 #include "../common/tt_common.h"
 
