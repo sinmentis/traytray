@@ -1,0 +1,110 @@
+#include "shellmem.h"
+
+#include <sddl.h>
+
+namespace tt {
+
+namespace {
+
+HANDLE CreateSection(const wchar_t* name, DWORD size, bool* created) {
+  // Same DACL as CreateSharedEvent: SYSTEM, Administrators, current user; medium IL label so
+  // explorer.exe (medium) can open it even when the controller runs elevated.
+  std::wstring sddl = L"D:(A;;GA;;;SY)(A;;GA;;;BA)";
+  HANDLE tok = nullptr;
+  if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok)) {
+    BYTE buf[256];
+    DWORD len = 0;
+    LPWSTR s = nullptr;
+    if (GetTokenInformation(tok, TokenUser, buf, sizeof(buf), &len) &&
+        ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(buf)->User.Sid, &s)) {
+      sddl += L"(A;;GA;;;" + std::wstring(s) + L")";
+      LocalFree(s);
+    }
+    CloseHandle(tok);
+  }
+  sddl += L"S:(ML;;NW;;;ME)";
+  PSECURITY_DESCRIPTOR sd = nullptr;
+  SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, FALSE};
+  if (ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.c_str(), SDDL_REVISION_1, &sd, nullptr))
+    sa.lpSecurityDescriptor = sd;
+  HANDLE h = CreateFileMappingW(INVALID_HANDLE_VALUE, sa.lpSecurityDescriptor ? &sa : nullptr, PAGE_READWRITE, 0,
+                                size, name);
+  *created = h && GetLastError() != ERROR_ALREADY_EXISTS;
+  if (sd) LocalFree(sd);
+  return h;
+}
+
+}  // namespace
+
+ShellMem::~ShellMem() {
+  if (state_) UnmapViewOfFile(state_);
+  if (status_) UnmapViewOfFile(status_);
+  if (stateMap_) CloseHandle(stateMap_);
+  if (statusMap_) CloseHandle(statusMap_);
+  if (statusEvent_) CloseHandle(statusEvent_);
+}
+
+bool ShellMem::Create() {
+  bool c1 = false, c2 = false;
+  stateMap_ = CreateSection(kShellStateName, sizeof(ShellState), &c1);
+  statusMap_ = CreateSection(kShellStatusName, sizeof(ShellStatus), &c2);
+  if (!stateMap_ || !statusMap_) return false;
+  state_ = static_cast<ShellState*>(MapViewOfFile(stateMap_, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(ShellState)));
+  status_ = static_cast<ShellStatus*>(MapViewOfFile(statusMap_, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(ShellStatus)));
+  if (!state_ || !status_) return false;
+  // Sections may survive a controller crash while a hook DLL still holds them; keep slots then.
+  if (status_->version != kShellContractVersion || status_->size != sizeof(ShellStatus)) {
+    ZeroMemory(status_, sizeof(ShellStatus));
+    status_->version = kShellContractVersion;
+    status_->size = sizeof(ShellStatus);
+  }
+  statusEvent_ = CreateSharedEvent(kShellStatusChangedName, false);
+  return statusEvent_ != nullptr;
+}
+
+void ShellMem::Write(const ShellState& s) {
+  LONG gen = state_->generation;
+  if (gen & 1) ++gen;  // recover from a crashed writer
+  InterlockedExchange(&state_->generation, gen + 1);
+  state_->version = kShellContractVersion;
+  state_->size = sizeof(ShellState);
+  state_->controllerPid = s.controllerPid;
+  state_->mode = s.mode;
+  state_->hidePrimaryTray = s.hidePrimaryTray;
+  state_->winAFollowsCursor = s.winAFollowsCursor;
+  state_->monitorCount = s.monitorCount;
+  memcpy(state_->monitors, s.monitors, sizeof(s.monitors));
+  memcpy(state_->symbolCacheDir, s.symbolCacheDir, sizeof(s.symbolCacheDir));
+  InterlockedExchange(&state_->generation, gen + 2);
+}
+
+std::vector<ShellStatusSlot> ShellMem::ReadSlots() const {
+  std::vector<ShellStatusSlot> out;
+  for (const auto& s : status_->slots) {
+    ShellStatusSlot copy;
+    memcpy(&copy, (const void*)&s, sizeof(copy));
+    if (copy.pid) out.push_back(copy);
+  }
+  return out;
+}
+
+void ShellMem::SignalReaders() const {
+  for (const auto& s : status_->slots) {
+    LONG pid = s.pid;
+    if (!pid) continue;
+    HANDLE e = OpenEventW(EVENT_MODIFY_STATE, FALSE, Format(L"%s%ld", kShellStateChangedPrefix, pid).c_str());
+    if (e) {
+      SetEvent(e);
+      CloseHandle(e);
+    }
+  }
+}
+
+void ShellMem::ClearSlot(DWORD pid) {
+  for (auto& s : status_->slots)
+    if ((DWORD)s.pid == pid) {
+      InterlockedCompareExchange(&s.pid, 0, (LONG)pid);
+    }
+}
+
+}  // namespace tt
