@@ -1,0 +1,16 @@
+build/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.exe
+*.dll
+.vs/
+target/
+bin/
+obj/
+
+*.user
+packages/
+AppPackages/
