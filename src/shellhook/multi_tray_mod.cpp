@@ -571,7 +571,7 @@ struct TrayLayoutRects {
     RECT secondaryClock = {};
     RECT controlCenter = {};
     RECT notificationCenter = {};
-    RECT languageIcon = {};  // TRAYTRAY: language/IME indicator button inside MainStack
+    RECT languageIcon = {};  // TRAYTRAY: language indicator button (NonActivatableStack on 26300, MainStack fallback)
 };
 
 struct TaskbarTrayLayout {
@@ -3580,7 +3580,8 @@ void MeasureTaskbarTrayLayout(HWND taskbarWnd, XamlRoot const& xamlRoot, TrayEle
     rects.secondaryClock = MeasureTrayElementClientRect(view.secondaryClockStack, scale);
     rects.controlCenter = MeasureTrayElementClientRect(view.controlCenterButton, scale);
     rects.notificationCenter = MeasureTrayElementClientRect(view.notificationCenterButton, scale);
-    rects.languageIcon = MeasureTrayElementClientRect(TtFindLanguageIconButton(view.mainStack), scale);
+    FrameworkElement languageButton = TtFindLanguageIconButton(view.nonActivatableStack);
+    rects.languageIcon = MeasureTrayElementClientRect(languageButton ? languageButton : TtFindLanguageIconButton(view.mainStack), scale);
     StoreTaskbarTrayLayout(taskbarWnd, rects);
 }
 

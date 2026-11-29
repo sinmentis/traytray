@@ -332,6 +332,44 @@ int CmdStatus() {
     return 0;
 }
 
+// Reference for traytray.exe: serve tt::ImeRequest from the explorer DLL with an out-of-process
+// IInputSwitchControl (spike S4: Init(2) + ShowInputSwitch(anchor) places the flyout at the anchor).
+DWORD WINAPI ImeRequestServer(void*) {
+    static const CLSID clsid = {0xB9BC2A50, 0x43C3, 0x41AA, {0xA0, 0x86, 0x5D, 0xB1, 0x4E, 0x18, 0x4B, 0xAE}};
+    struct Vtbl {
+        HRESULT(STDMETHODCALLTYPE* QueryInterface)(void*, REFIID, void**);
+        ULONG(STDMETHODCALLTYPE* AddRef)(void*);
+        ULONG(STDMETHODCALLTYPE* Release)(void*);
+        HRESULT(STDMETHODCALLTYPE* Init)(void*, int);
+        HRESULT(STDMETHODCALLTYPE* SetCallback)(void*, IUnknown*);
+        HRESULT(STDMETHODCALLTYPE* ShowInputSwitch)(void*, const RECT*);
+    };
+    HANDLE map;
+    auto* req = static_cast<ImeRequest*>(CreateSharedMapping(kImeRequestName, sizeof(ImeRequest), &map));
+    HANDLE event = CreateSharedEvent(kImeRequestEventName, false);
+    if (!req || !event) return 1;
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    struct Obj {
+        Vtbl* v;
+    }* isc = nullptr;
+    HRESULT hr = CoCreateInstance(clsid, nullptr, CLSCTX_INPROC_SERVER, IID_IUnknown, reinterpret_cast<void**>(&isc));
+    if (SUCCEEDED(hr)) hr = isc->v->Init(isc, 2);
+    wprintf(L"IME request server: InputSwitchControl hr=0x%08lX\n", hr);
+    for (;;) {
+        DWORD w = MsgWaitForMultipleObjects(1, &event, FALSE, INFINITE, QS_ALLINPUT);
+        if (w == WAIT_OBJECT_0 && SUCCEEDED(hr)) {
+            RECT r = req->anchor;
+            HRESULT shown = isc->v->ShowInputSwitch(isc, &r);
+            wprintf(L"%s ShowInputSwitch([%ld,%ld,%ld,%ld]) hr=0x%08lX\n", Now().c_str(), r.left, r.top, r.right, r.bottom, shown);
+        }
+        MSG m;
+        while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+    }
+}
+
 FILETIME LastWrite(const std::wstring& path) {
     WIN32_FILE_ATTRIBUTE_DATA a{};
     GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &a);
@@ -365,6 +403,7 @@ int CmdHost(std::wstring ini) {
         status->version = kShellContractVersion;
     }
     HANDLE statusChanged = CreateSharedEvent(kShellStatusChangedName, false);
+    CloseHandle(CreateThread(nullptr, 0, ImeRequestServer, nullptr, 0, nullptr));
     wprintf(L"shelldev host pid %lu, ini %s (edit it to re-apply; Ctrl+C => hook DLLs unload)\n", GetCurrentProcessId(),
             ini.c_str());
 

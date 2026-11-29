@@ -90,4 +90,19 @@ struct ShellStatus {
     ShellStatusSlot slots[kMaxStatusSlots];
 };
 
+// IME keyboard-layout switcher for a copied language icon (explorer hook DLL -> traytray.exe).
+// Inside explorer, IInputSwitchControl::ShowInputSwitch always lands on the primary (runtime, 26300); from another
+// process it honors the anchor (spike S4). Both objects are created by traytray.exe. On a left press on a copied
+// language icon the DLL writes `anchor` (screen rect of that icon, physical px), increments `seq` and signals the
+// auto-reset event. traytray.exe then calls CoCreateInstance(CLSID {B9BC2A50-43C3-41AA-A086-5DB14E184BAE}) on an STA
+// thread with a message loop, Init(2) once, ShowInputSwitch(&anchor) (vtable slots 3 and 5).
+constexpr wchar_t kImeRequestName[] = L"Local\\TrayTray.ImeRequest";
+constexpr wchar_t kImeRequestEventName[] = L"Local\\TrayTray.ImeRequestEvent";
+
+struct ImeRequest {
+    uint32_t version;   // kShellContractVersion
+    volatile LONG seq;  // incremented by the DLL after writing anchor
+    RECT anchor;
+};
+
 }  // namespace tt

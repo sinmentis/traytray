@@ -3,7 +3,7 @@
 Build: `src\shellhook\build.cmd` → `build\bin\traytray_shell.dll` (+ dev tool `build\bin\shelldev.exe`).
 Platform: Win11 Insider 26300.10075 x64, 2 monitors (#1 primary 3840×2160 @144 dpi, #2 1920×1080 @96 dpi).
 Legend: ✅ runtime-verified on this build · 🟡 partial · ❌ fails · ⚪ not run.
-Runtime slot 2026-11-29 21:03–21:12: injected with tools\recovery `traytray-inject` (watchdog running, snapshot taken),
+Runtime slots 2026-11-29 21:03–21:12 and 21:18–21:22: injected with tools\recovery `traytray-inject` (watchdog running, snapshot taken),
 ShellState written by `shelldev host`, Explorer pid 20816 the whole time (no restart, no crash), `--health` HEALTHY after.
 "Offline" = `shelldev selftest`: renamed test processes load the DLL into themselves (no shell process touched).
 Screenshots stay local (`%LOCALAPPDATA%\TrayTray\dev\ev`, personal screen content).
@@ -19,7 +19,7 @@ Screenshots stay local (`%LOCALAPPDATA%\TrayTray\dev\ev`, personal screen conten
 | Q1 | Copied control-center click → Quick Settings on #2 | ✅ | ControlCenterWindow (3439,-1080) 384×1032, full #2 work area; also real user clicks during the slot |
 | Q2 | Win+A (D3): cursor on #2 → #2; cursor on #1, primary tray visible → native; primary hidden → first tray monitor (#2) | ✅ | hook log `cursor monitor shows the tray` / `first tray monitor` + window rects |
 | I1 | IME right click on the copy → IME mode menu on #2 | ✅ | menu 设置/显示语言栏/发送反馈 at the copied indicator (native call already uses the copy's coordinates) |
-| I2 | IME left click on the copied language icon → keyboard-layout flyout on #2 | ⚪ | slot result ❌ (Explorer uses `LanguageSystemTrayIconDataModel::TryShowInputSwitcher`, which does nothing for a copy); fix built (in-proc `IInputSwitchControl::ShowInputSwitch` on the copy's icon rect), awaiting a slot |
+| I2 | IME left click on the copied language icon → keyboard-layout flyout on #2 | 🟡 | slot 2 (21:18–21:22): press detected on the copy (icon in NonActivatableStack on 26300), but `IInputSwitchControl::ShowInputSwitch` called inside explorer opens the flyout on the **primary** (client type 2) or nothing (3), hr=0 both. Out of process the anchor is honored (S4 ✅). Built: DLL hands the anchor to traytray.exe via `tt::ImeRequest` (contract addition, reference server in `shelldev host`); without it the in-proc fallback opens it on the primary. End-to-end ⚪ until the controller serves ImeRequest |
 | X1 | Kill switch → native restored, self-unload | ✅ | 0.4 s, secondary back to 1 element, HEALTHY, re-inject into the same Explorer works |
 | X2 | Controller exit → native restored, self-unload (explorer + ShellHost) | ✅ | 0.5 s, HEALTHY |
 | X3 | Refusal on unexpected host; D1 symbol resolution + prologue/.pdata sanity, all-or-nothing | ✅ offline + ✅ runtime | taskbar.dll 10/10, ControlCenter.dll 4/4 resolved on 26300 |

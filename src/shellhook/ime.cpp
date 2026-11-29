@@ -1,12 +1,12 @@
-// explorer side: the copied language indicator (拼/ENG) opens the keyboard-layout flyout on its own monitor.
-// Explorer's own indicator opens it through SystemTray!LanguageSystemTrayIconDataModel::TryShowInputSwitcher,
-// which does nothing for a copy (runtime finding, 26300). So a left press on a copied language icon
-// (detected in multi_tray_mod.cpp from the measured tray layout) asks this module to show the switcher itself:
-// CLSID_InputSwitchControl (InputSwitch.dll, in-proc COM), Init(2) + ShowInputSwitch(anchor on that monitor),
-// the call spike S4 verified out of process. Vtable layout from the public InputSwitch.dll PDB (26300):
-// Init[3] SetCallback[4] ShowInputSwitch(const RECT*)[5] ... ClickImeModeItem[9].
+// explorer side: a left press on a copied language indicator (拼/ENG) opens the keyboard-layout flyout.
+// Explorer's own indicator uses SystemTray!LanguageSystemTrayIconDataModel::TryShowInputSwitcher, which does
+// nothing for a copy (runtime, 26300). Calling IInputSwitchControl::ShowInputSwitch from inside explorer opens the
+// flyout, but always on the primary (runtime, client types 2 and 3); from another process it honors the anchor
+// (spike S4). So the press (detected in multi_tray_mod.cpp from the measured tray layout) is handed to traytray.exe
+// through tt::ImeRequest when the controller provides it (flyout on the copy's monitor); otherwise the in-proc
+// call is the fallback (flyout on the primary, documented limitation).
 // The IME mode menu (right click) needs nothing: the copy's native call already carries the copy's coordinates.
-// The worker is an STA thread created on demand; it owns the flyout window and exits after a minute idle.
+// The fallback worker is an STA thread created on demand; it owns the flyout window and exits after a minute idle.
 #include "windhawk_utils.h"
 
 #include <atomic>
@@ -125,8 +125,33 @@ void SetImeActive(bool active) {
     }
 }
 
+// Hands the request to traytray.exe when it provides Local\TrayTray.ImeRequest(+Event).
+bool RequestFromController(const RECT& anchor) {
+    HANDLE event = OpenEventW(EVENT_MODIFY_STATE, FALSE, kImeRequestEventName);
+    if (!event) return false;
+    bool ok = false;
+    if (HANDLE map = OpenFileMappingW(FILE_MAP_WRITE | FILE_MAP_READ, FALSE, kImeRequestName)) {
+        if (auto* r = static_cast<ImeRequest*>(MapViewOfFile(map, FILE_MAP_WRITE | FILE_MAP_READ, 0, 0, sizeof(ImeRequest)))) {
+            r->version = kShellContractVersion;
+            r->anchor = anchor;
+            MemoryBarrier();
+            InterlockedIncrement(&r->seq);
+            ok = SetEvent(event) != FALSE;
+            UnmapViewOfFile(r);
+        }
+        CloseHandle(map);
+    }
+    CloseHandle(event);
+    return ok;
+}
+
 void ShowInputSwitcherAt(const RECT& anchor) {
-    if (!g_active.load() || !g_available) return;
+    if (!g_active.load()) return;
+    if (RequestFromController(anchor)) {
+        TT_LOG(L"input switcher requested from traytray.exe at [%ld,%ld,%ld,%ld]", anchor.left, anchor.top, anchor.right, anchor.bottom);
+        return;
+    }
+    if (!g_available) return;
     {
         std::lock_guard lock(g_requestMutex);
         g_requestRect = anchor;
