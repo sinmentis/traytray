@@ -1,0 +1,4 @@
+#define TT_RC_DESCRIPTION "TrayTray shell component"
+#define TT_RC_FILENAME "traytray_shell.dll"
+#define TT_RC_FILETYPE VFT_DLL
+#include "version.rc"

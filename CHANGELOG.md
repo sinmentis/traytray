@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-30
+
+First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [docs/compatibility.md](docs/compatibility.md).
+
+### Added
+- Show the notification area on selected monitors, inside their native taskbars.
+- Hide the notification area on the primary monitor while keeping its taskbar. At least one tray always stays visible.
+- Quick Settings, the IME switcher, the overflow area and tray menus open on the monitor that was clicked. Win+A follows the cursor.
+- Icon visibility management, synced both ways with Windows Settings. Includes an optional "Show all icons" policy that respects icons you hid.
+- Recovery: emergency hotkey (Ctrl+Alt+Shift+F12), `--restore`, crash-loop protection, automatic re-injection after Explorer restarts.
+- Settings window in English and Simplified Chinese.
+
+[Unreleased]: https://github.com/sinmentis/traytray/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/sinmentis/traytray/releases/tag/v0.1.0

@@ -1,0 +1,9 @@
+#include <winres.h>
+
+1 RT_MANIFEST "traytray.manifest"
+1 ICON "..\\..\\assets\\traytray.ico"
+
+#define TT_RC_DESCRIPTION "TrayTray"
+#define TT_RC_FILENAME "traytray.exe"
+#define TT_RC_FILETYPE VFT_APP
+#include "version.rc"
