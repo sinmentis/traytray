@@ -8,7 +8,7 @@ TrayTray shows the Windows system tray on any monitor of a multi-monitor setup. 
 
 The tray appears inside the native Windows 11 taskbar, so icons, menus, tooltips and the clock behave as they normally do.
 
-![TrayTray settings](docs/images/settings-layout.png)
+![TrayTray — Windows 11 system tray on any monitor](docs/images/social-preview.png)
 
 ## Features
 
@@ -18,6 +18,23 @@ The tray appears inside the native Windows 11 taskbar, so icons, menus, tooltips
 - **Safe to stop.** Exit, pause, a crash or an unsupported Windows update all return the native taskbar. Nothing is installed into Explorer permanently.
 - **Small.** The background process uses under 3 MB of memory and no measurable CPU. The settings window runs only while open.
 - **Private.** No account, no telemetry, works offline.
+
+## Screenshots
+
+### Tray layout
+Choose which monitors show the notification area and optionally hide the primary monitor's native tray.
+
+![Tray layout settings](docs/images/settings-layout.png)
+
+### Icons
+Manage tray icon visibility in two-way sync with Windows Settings, including a persistent "Show all" policy.
+
+![Icons settings](docs/images/settings-icons.png)
+
+### Settings & recovery
+Pause enhancement, restore the native taskbar, configure startup, and review known limitations.
+
+![General settings](docs/images/settings-general.png)
 
 ## Requirements
 

@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+First stable release. Tested on Windows 11 build 26300.10075 (x64); see [docs/compatibility.md](docs/compatibility.md).
+
+### Added
+- Dedicated 1280×640 social preview image and full-resolution README screenshots for all Settings pages.
+
+### Changed
+- Promoted from `0.1.0` preview to `1.0.0`.
+
 ## [0.1.0] - 2026-11-30
 
 First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [docs/compatibility.md](docs/compatibility.md).
@@ -17,5 +27,6 @@ First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [d
 - Recovery: emergency hotkey (Ctrl+Alt+Shift+F12), `--restore`, crash-loop protection, automatic re-injection after Explorer restarts.
 - Settings window in English and Simplified Chinese.
 
-[Unreleased]: https://github.com/sinmentis/traytray/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/sinmentis/traytray/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/sinmentis/traytray/releases/tag/v1.0.0
 [0.1.0]: https://github.com/sinmentis/traytray/releases/tag/v0.1.0
