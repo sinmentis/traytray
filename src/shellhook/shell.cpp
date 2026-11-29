@@ -192,10 +192,18 @@ void SetPolicy(const ShellState& s) {
     g_policyGeneration = static_cast<uint32_t>(s.generation);
 }
 
+// EnumDisplayMonitors, not MonitorFrom*: those are redirected by the mod while a flyout context is armed.
 bool LiveMonitorRect(const RECT& rect) {
-    HMONITOR m = MonitorFromRect(&rect, MONITOR_DEFAULTTONULL);
-    MONITORINFO mi{sizeof(mi)};
-    return m && GetMonitorInfoW(m, &mi) && EqualRect(&mi.rcMonitor, &rect);
+    struct Ctx {
+        RECT rect;
+        bool found;
+    } ctx{rect, false};
+    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR, HDC, LPRECT r, LPARAM l) -> BOOL {
+        auto* c = reinterpret_cast<Ctx*>(l);
+        if (EqualRect(r, &c->rect)) c->found = true;
+        return !c->found;
+    }, reinterpret_cast<LPARAM>(&ctx));
+    return ctx.found;
 }
 
 // ---- explorer status

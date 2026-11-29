@@ -92,32 +92,31 @@ Target DecideOpenTarget(PCWSTR* why) {
     POINT cursor{};
     GetCursorPos(&cursor);
     MONITORINFO mi{sizeof(mi)};
-    HMONITOR cm = RealMonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
-    GetMonitorInfoW(cm, &mi);
+    GetMonitorInfoW(RealMonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST), &mi);
+    // Tray monitors in ShellState order; the primary counts while its tray is not hidden.
+    auto showsTray = [&](const ShellMonitor& m) {
+        return (m.flags & MonShowTray) || ((m.flags & MonPrimary) && !p.hidePrimaryTray);
+    };
     const ShellMonitor* chosen = nullptr;
     for (auto& m : p.monitors) {
-        if ((m.flags & MonShowTray) && EqualRect(&m.rect, &mi.rcMonitor)) chosen = &m;
-    }
-    // The primary counts as a tray monitor while its tray is not hidden.
-    if (!chosen && (mi.dwFlags & MONITORINFOF_PRIMARY) && !p.hidePrimaryTray) {
-        *why = L"cursor monitor (primary) shows the tray";
-        return {};
+        if (showsTray(m) && EqualRect(&m.rect, &mi.rcMonitor)) chosen = &m;
     }
     *why = L"cursor monitor shows the tray";
     if (!chosen) {
         *why = L"cursor monitor has no tray: first tray monitor";
         for (auto& m : p.monitors) {
             Target probe;
-            if ((m.flags & MonShowTray) && TargetFromRect(m.rect, &probe)) {
+            if (showsTray(m) && TargetFromRect(m.rect, &probe)) {
                 chosen = &m;
                 break;
             }
         }
     }
-    if (!chosen || (chosen->flags & MonPrimary) || !TargetFromRect(chosen->rect, &t)) {
-        if (!chosen) *why = L"no tray monitor: native";
+    if (!chosen) {
+        *why = L"no tray monitor: native";
         return {};
     }
+    if ((chosen->flags & MonPrimary) || !TargetFromRect(chosen->rect, &t)) return {};  // primary = native placement
     return t;
 }
 
