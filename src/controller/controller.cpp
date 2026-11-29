@@ -539,6 +539,8 @@ void Controller::Resume() {
   quickDeaths_.clear();
   notice_.clear();
   for (auto& t : targets_) t.attempted = false;
+  // Hooks from before the pause are gone: re-arm the kill switch now so status tools show "clear".
+  if (CountInjectedModules() == 0) ResetKillSwitch();
   Log(kComp, L"resume");
   WriteShellState();
   Evaluate();
@@ -623,6 +625,16 @@ void Controller::ApplyShowAll() {
   std::set<std::string> skip = acted_;
   for (const auto& id : ledger_.promoted) skip.insert(id);
   auto ids = ShowAllCandidates(icons_.Entries(), skip);
+  // Dev/test only: restrict show-all to entries whose exe path contains this text, so runtime tests
+  // on the shared machine never touch real icons.
+  wchar_t only[MAX_PATH];
+  if (GetEnvironmentVariableW(L"TRAYTRAY_SHOWALL_ONLY", only, MAX_PATH) - 1u < MAX_PATH - 1u) {
+    std::wstring o = Lower(only);
+    std::erase_if(ids, [&](const std::string& id) {
+      const IconEntry* e = icons_.Find(id);
+      return !e || Lower(e->exe).find(o) == std::wstring::npos;
+    });
+  }
   if (ids.empty()) return;
   for (const auto& id : ids) {
     acted_.insert(id);
@@ -676,8 +688,9 @@ json::Value Controller::IconsPayload() {
   }
   for (size_t n = 0; n < sys.size(); ++n) {
     json::Value i = json::Value::MakeObject();
+    std::string first = sys[n].substr(0, sys[n].find_first_of("\r\n"));
     i["id"] = "system:" + std::to_string(n);
-    i["name"] = sys[n];
+    i["name"] = first;
     i["exe"] = "";
     i["publisher"] = "Microsoft Windows";
     i["tooltip"] = sys[n];

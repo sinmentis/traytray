@@ -30,9 +30,13 @@ int SystemIconsMain() {
           for (int i = 0; i < n; ++i) {
             IUIAutomationElement* e = nullptr;
             if (FAILED(arr->GetElement(i, &e)) || !e) continue;
-            BSTR name = nullptr;
-            if (SUCCEEDED(e->get_CurrentName(&name)) && name && *name) names.Push(Utf8(name));
+            BSTR name = nullptr, cls = nullptr;
+            e->get_CurrentClassName(&cls);
+            // The show-desktop button is a taskbar button, not a tray icon.
+            bool skip = cls && wcsstr(cls, L"ShowDesktopButton");
+            if (!skip && SUCCEEDED(e->get_CurrentName(&name)) && name && *name) names.Push(Utf8(name));
             SysFreeString(name);
+            SysFreeString(cls);
             e->Release();
           }
           arr->Release();

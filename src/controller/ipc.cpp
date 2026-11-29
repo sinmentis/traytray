@@ -70,6 +70,10 @@ std::string NotificationLine(std::string_view method, const json::Value& params)
 }
 
 std::wstring PipeName() {
+  // Dev/test only: run beside another server (e.g. the settings UI's mock) under a different name.
+  wchar_t over[128];
+  if (GetEnvironmentVariableW(L"TRAYTRAY_PIPE", over, ARRAYSIZE(over)) - 1u < ARRAYSIZE(over) - 1u)
+    return std::wstring(L"\\\\.\\pipe\\") + over;
   DWORD session = 0;
   ProcessIdToSessionId(GetCurrentProcessId(), &session);
   return Format(L"\\\\.\\pipe\\TrayTray.Control.%u", session);
@@ -183,15 +187,20 @@ void IpcServer::Run() {
   OVERLAPPED listenOv{};
   std::vector<std::unique_ptr<Client>> clients;
 
+  int failures = 0;
   auto newListener = [&]() -> bool {
+    ResetEvent(listenEvent);
     DWORD flags = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | (first ? FILE_FLAG_FIRST_PIPE_INSTANCE : 0);
     listenPipe = CreateNamedPipeW(name.c_str(), flags,
                                   PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
                                   PIPE_UNLIMITED_INSTANCES, kBufSize, kBufSize, 0, sd ? &sa : nullptr);
     if (listenPipe == INVALID_HANDLE_VALUE) {
-      Log(L"controller", L"IPC: CreateNamedPipe(%s) failed: %u", name.c_str(), GetLastError());
+      if (failures++ == 0)
+        Log(L"controller", L"IPC: CreateNamedPipe(%s) failed: %u (another process owns the pipe?); retrying",
+            name.c_str(), GetLastError());
       return false;
     }
+    failures = 0;
     first = false;
     listenOv = {};
     listenOv.hEvent = listenEvent;
@@ -208,10 +217,13 @@ void IpcServer::Run() {
     return true;
   };
 
-  if (!newListener()) {
-    if (sd) LocalFree(sd);
-    CloseHandle(listenEvent);
-    return;
+  // Squatted or lingering pipe: keep retrying (never share it with another server).
+  while (!newListener()) {
+    if (WaitForSingleObject(stop_, 5000) == WAIT_OBJECT_0) {
+      if (sd) LocalFree(sd);
+      CloseHandle(listenEvent);
+      return;
+    }
   }
   Log(L"controller", L"IPC listening on %s", name.c_str());
 
@@ -232,8 +244,13 @@ void IpcServer::Run() {
   for (;;) {
     std::vector<HANDLE> waits = {stop_, wake_, listenEvent};
     for (auto& c : clients) waits.push_back(c->ov.hEvent);
-    DWORD r = WaitForMultipleObjects((DWORD)waits.size(), waits.data(), FALSE, INFINITE);
+    DWORD r = WaitForMultipleObjects((DWORD)waits.size(), waits.data(), FALSE,
+                                     listenPipe == INVALID_HANDLE_VALUE ? 5000 : INFINITE);
     if (r == WAIT_OBJECT_0) break;
+    if (r == WAIT_TIMEOUT) {
+      newListener();
+      continue;
+    }
     if (r == WAIT_OBJECT_0 + 1) {
       std::vector<std::string> out;
       {
@@ -262,7 +279,7 @@ void IpcServer::Run() {
         CloseHandle(listenPipe);
       }
       listenPipe = INVALID_HANDLE_VALUE;
-      if (!newListener()) Sleep(1000), newListener();
+      newListener();
       continue;
     }
     size_t idx = r - WAIT_OBJECT_0 - 3;

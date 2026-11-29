@@ -89,6 +89,22 @@ int Status() {
         SentinelPath().c_str());
   Print(L"kill switch:      %s\n", !ksExists ? L"(no holders)" : ks ? L"SIGNALED" : L"clear");
   Print(L"injection active: %s\n", !iaExists ? L"(no controller)" : ia ? L"yes" : L"no");
+  HANDLE smap = OpenFileMappingW(FILE_MAP_READ, FALSE, kShellStateName);
+  if (smap) {
+    if (auto* s = static_cast<const ShellState*>(MapViewOfFile(smap, FILE_MAP_READ, 0, 0, sizeof(ShellState)))) {
+      Print(L"shell state:      v%u gen=%ld mode=%s controllerPid=%u hidePrimaryTray=%u winAFollowsCursor=%u\n",
+            s->version, s->generation, s->mode == ShellMode::Active ? L"active" : L"native", s->controllerPid,
+            s->hidePrimaryTray, s->winAFollowsCursor);
+      for (uint32_t i = 0; i < s->monitorCount && i < kMaxMonitors; ++i) {
+        const auto& m = s->monitors[i];
+        Print(L"  monitor %u:      [%ld,%ld,%ld,%ld] dpi=%u%s%s\n", i, m.rect.left, m.rect.top, m.rect.right,
+              m.rect.bottom, m.dpi, (m.flags & MonPrimary) ? L" primary" : L"", (m.flags & MonShowTray) ? L" showTray" : L"");
+      }
+      Print(L"  symbolCacheDir: %s\n", s->symbolCacheDir);
+      UnmapViewOfFile(s);
+    }
+    CloseHandle(smap);
+  }
   HANDLE map = OpenFileMappingW(FILE_MAP_READ, FALSE, kShellStatusName);
   if (map) {
     if (auto* st = static_cast<const ShellStatus*>(MapViewOfFile(map, FILE_MAP_READ, 0, 0, sizeof(ShellStatus)))) {

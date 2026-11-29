@@ -93,6 +93,7 @@ void ShowIdentifyOverlays(const std::vector<Monitor>& monitors, unsigned ms) {
                              L"TrayTray monitor", WS_POPUP, m.rect.left + (mw - size) / 2, m.rect.top + (mh - size) / 2,
                              size, size, nullptr, nullptr, inst, d);
     if (!h) {
+      Log(L"controller", L"identify overlay for monitor %d failed: %u", m.index, GetLastError());
       delete d;
       continue;
     }
@@ -101,6 +102,7 @@ void ShowIdentifyOverlays(const std::vector<Monitor>& monitors, unsigned ms) {
     SetWindowRgn(h, rgn, FALSE);
     ShowWindow(h, SW_SHOWNOACTIVATE);
     SetTimer(h, kCloseTimer, ms, nullptr);
+    Log(L"controller", L"identify overlay %d at %ld,%ld size %d", m.index, m.rect.left + (mw - size) / 2, m.rect.top + (mh - size) / 2, size);
   }
 }
 

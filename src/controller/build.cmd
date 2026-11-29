@@ -25,8 +25,11 @@ cl %CFLAGS% %CORE% "%S%\main.cpp" "%S%\controller.cpp" "%S%\monitors.cpp" "%S%\s
   "%S%\recovery.cpp" "%S%\symbols.cpp" "%S%\overlay.cpp" "%S%\systemicons.cpp" "%OBJ%\traytray.res" ^
   /Fe"%OUT%\traytray.exe" /link /SUBSYSTEM:WINDOWS /DEBUG /OPT:REF /OPT:ICF %DELAY% %LIBS% || exit /b 1
 
-cl %CFLAGS% %CORE% "%S%\tests\tests.cpp" /Fe"%OUT%\traytray-tests.exe" /link /SUBSYSTEM:CONSOLE %LIBS% || exit /b 1
+cl %CFLAGS% /LD "%S%\tests\testdll.cpp" "%ROOT%\src\common\tt_common.cpp" /Fe"%OUT%\traytray-testdll.dll" /link user32.lib advapi32.lib gdi32.lib || exit /b 1
+cl %CFLAGS% "%ROOT%\tools\baseline\baseline.cpp" "%ROOT%\src\common\tt_common.cpp" /Fe"%OUT%\traytray-baseline.exe" /link user32.lib advapi32.lib || exit /b 1
+cl %CFLAGS% %CORE% "%S%\tests\tests.cpp" /Fe"%OUT%\traytray-tests.exe" /link /SUBSYSTEM:CONSOLE /INCREMENTAL:NO %LIBS% || exit /b 1
 if /i "%1"=="notest" goto :done
 "%OUT%\traytray-tests.exe" || exit /b 1
 :done
 echo Built %OUT%\traytray.exe
+
