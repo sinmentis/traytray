@@ -44,6 +44,7 @@ constexpr UINT_PTR T_POLL = 2;          // ShellHost discovery while hooks are w
 constexpr UINT_PTR T_EVAL = 3;          // delayed injection (process too young)
 constexpr UINT_PTR T_NOTIFY_STATE = 4;  // coalesce stateChanged
 constexpr UINT_PTR T_NOTIFY_ICONS = 5;  // coalesce iconsChanged
+constexpr UINT_PTR T_TRIM = 6;          // give back pages touched by a burst (IPC payloads, overlays)
 
 constexpr int kHotkeyId = 1;
 constexpr UINT kTrayUid = 1;
@@ -121,6 +122,7 @@ class Controller {
   json::Value SettingsJson();
   void NotifyStateSoon() { SetTimer(wnd_, T_NOTIFY_STATE, 50, nullptr); }
   void NotifyIconsSoon() { SetTimer(wnd_, T_NOTIFY_ICONS, 20, nullptr); }
+  void TrimSoon() { SetTimer(wnd_, T_TRIM, 15000, nullptr); }
 
   // tray icon
   void AddTrayIcon();
@@ -724,9 +726,21 @@ json::Value Controller::SettingsJson() {
 json::Value Controller::StateJson() {
   json::Value st = json::Value::MakeObject();
   st["enabled"] = cfg_.enabled;
+  // Observed state comes from the explorer hook's status slot (PRD: report actual state). Without a
+  // live hook applying the TrayTray layout, Windows shows its native layout: primary tray only.
+  auto slots = mem_.ReadSlots();
+  DWORD explorer = ShellPid();
+  const ShellStatusSlot* ex = nullptr;
+  for (const auto& s : slots)
+    if ((DWORD)s.pid == explorer && s.host == HostKind::Explorer) ex = &s;
+  bool hookLive = ex && (ex->state == HookState::Ok || ex->state == HookState::Degraded);
+  bool applied = hookLive && Mode() == ShellMode::Active;
   json::Value mons = json::Value::MakeArray();
   for (size_t i = 0; i < monitors_.size(); ++i) {
     const Monitor& m = monitors_[i];
+    bool requested = layout_.monitors[i].effectiveTray;
+    bool actual = m.primary ? (applied ? ex->primaryHidden == 0 : explorer != 0)
+                            : applied && requested && (ex->featureMask & FeatTrayCopy);
     json::Value o = json::Value::MakeObject();
     o["id"] = m.id;
     o["index"] = m.index;
@@ -736,7 +750,8 @@ json::Value Controller::StateJson() {
     o["rect"] = RectJson(m.rect);
     o["dpi"] = (int)m.dpi;
     o["configuredTray"] = layout_.monitors[i].configuredTray;
-    o["effectiveTray"] = layout_.monitors[i].effectiveTray;
+    o["requestedTray"] = requested;  // what the controller asks the shell for (connected ∩ configured + fallback)
+    o["effectiveTray"] = actual;     // what is actually shown
     mons.Push(std::move(o));
   }
   int next = (int)monitors_.size() + 1;
@@ -754,22 +769,16 @@ json::Value Controller::StateJson() {
     else o["rect"] = json::Value();
     o["dpi"] = json::Value();
     o["configuredTray"] = true;
+    o["requestedTray"] = false;
     o["effectiveTray"] = false;
     mons.Push(std::move(o));
   }
   st["monitors"] = std::move(mons);
   st["hidePrimaryTray"] = cfg_.hidePrimaryTray;
 
-  // Observed state comes from the explorer hook's status slot (PRD: report actual state).
-  auto slots = mem_.ReadSlots();
-  DWORD explorer = ShellPid();
-  const ShellStatusSlot* ex = nullptr;
-  for (const auto& s : slots)
-    if ((DWORD)s.pid == explorer && s.host == HostKind::Explorer) ex = &s;
   json::Value eff = json::Value::MakeObject();
   json::Value notes = json::Value::MakeArray();
-  bool hookLive = ex && (ex->state == HookState::Ok || ex->state == HookState::Degraded);
-  if (hookLive && Mode() == ShellMode::Active) {
+  if (applied) {
     eff["primaryHidden"] = ex->primaryHidden != 0;
     eff["traysShown"] = (int)ex->traysShown;
     if ((LONG)ex->appliedGeneration != mem_.Current().generation) notes.Push("Shell is applying the latest layout.");
@@ -1074,6 +1083,7 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
       json::Value result = Dispatch(*call->req, &code, &m);
       call->subscribe = call->req->method == "subscribe";
       call->response = code.empty() ? ResultLine(call->req->id, result) : ErrorLine(call->req->id, code, m);
+      TrimSoon();
       return 0;
     }
     case WM_APP_INJECT_DONE:
@@ -1138,6 +1148,11 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case T_NOTIFY_ICONS:
           KillTimer(h, T_NOTIFY_ICONS);
           ipc_.Broadcast(NotificationLine("iconsChanged", IconsPayload()));
+          TrimSoon();
+          break;
+        case T_TRIM:
+          KillTimer(h, T_TRIM);
+          SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
           break;
       }
       return 0;
@@ -1204,6 +1219,7 @@ int Controller::Run() {
   AddTrayIcon();
   if (!notice_.empty()) Balloon(L"TrayTray", notice_);
   ipc_.Start([this](const std::string& line, bool* sub) { return HandleIpcLine(line, sub); });
+  TrimSoon();
 
   MSG m;
   for (;;) {
