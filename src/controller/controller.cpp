@@ -1041,12 +1041,16 @@ void Controller::AddTrayIcon() {
 }
 
 void Controller::UpdateTrayIcon() {
+  bool healthy = !tripped_ && !SentinelExists() && cfg_.enabled;
   COLORREF color = tripped_ || SentinelExists() ? RGB(214, 110, 0) : !cfg_.enabled ? RGB(120, 120, 120) : RGB(0, 103, 192);
   HMONITOR prim = MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
   UINT dpi = 96, dy = 96;
   GetDpiForMonitor(prim, MDT_EFFECTIVE_DPI, &dpi, &dy);
+  int size = GetSystemMetricsForDpi(SM_CXSMICON, dpi);
   HICON old = trayIcon_;
-  trayIcon_ = MakeIcon(GetSystemMetricsForDpi(SM_CXSMICON, dpi), color);
+  trayIcon_ = healthy ? static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, size, size, LR_DEFAULTCOLOR))
+                      : nullptr;
+  if (!trayIcon_) trayIcon_ = MakeIcon(size, color);
   if (trayAdded_) {
     NOTIFYICONDATAW nid{sizeof(nid)};
     nid.hWnd = wnd_;
