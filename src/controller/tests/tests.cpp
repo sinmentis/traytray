@@ -1,0 +1,194 @@
+// Unit tests for the controller's pure logic. Plain asserts, no framework.
+//   build\bin\traytray-tests.exe   (exit code 0 = all passed)
+#include <cstdio>
+
+#include "../config.h"
+#include "../icons.h"
+#include "../ipc.h"
+#include "../json.h"
+#include "../layout.h"
+
+using namespace tt;
+
+static int g_failed, g_checks;
+#define CHECK(c)                                          \
+  do {                                                    \
+    ++g_checks;                                           \
+    if (!(c)) {                                           \
+      ++g_failed;                                         \
+      printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); \
+    }                                                     \
+  } while (0)
+
+static const MonitorDecision& Dec(const LayoutResult& r, const char* id) {
+  for (const auto& m : r.monitors)
+    if (m.id == id) return m;
+  static MonitorDecision none;
+  return none;
+}
+
+static void TestLayout() {
+  std::vector<LayoutMonitor> two = {{"A", true}, {"B", false}};
+  // Default config: native layout.
+  auto r = ComputeLayout(two, {}, false);
+  CHECK(r.native && !r.primaryHidden && r.traysShown == 1);
+  CHECK(Dec(r, "A").effectiveTray && !Dec(r, "B").effectiveTray);
+  // Tray on secondary, keep primary.
+  r = ComputeLayout(two, {"B"}, false);
+  CHECK(!r.native && r.traysShown == 2 && !r.primaryHidden);
+  // Tray on secondary only.
+  r = ComputeLayout(two, {"B"}, true);
+  CHECK(r.primaryHidden && r.traysShown == 1 && Dec(r, "B").effectiveTray && !Dec(r, "A").effectiveTray);
+  CHECK(!Dec(r, "A").configuredTray && Dec(r, "B").configuredTray);
+  // Hide primary with no other tray configured -> primary stays (>= 1 tray entry).
+  r = ComputeLayout(two, {}, true);
+  CHECK(!r.primaryHidden && r.traysShown == 1 && Dec(r, "A").effectiveTray && r.native);
+  CHECK(!r.notes.empty());
+  // Configured monitor unplugged -> fallback to primary; replug -> restored.
+  std::vector<LayoutMonitor> one = {{"A", true}};
+  r = ComputeLayout(one, {"B"}, true);
+  CHECK(!r.primaryHidden && r.traysShown == 1 && Dec(r, "A").effectiveTray);
+  CHECK(r.notes.size() == 2);  // fallback + disconnected note
+  r = ComputeLayout(two, {"B"}, true);
+  CHECK(r.primaryHidden && Dec(r, "B").effectiveTray);
+  // Primary id inside trayMonitors is irrelevant; hidePrimaryTray governs it.
+  r = ComputeLayout(two, {"A", "B"}, true);
+  CHECK(r.primaryHidden && r.traysShown == 1);
+  // Primary switched to B: A (configured) now secondary and shows a tray.
+  std::vector<LayoutMonitor> swapped = {{"A", false}, {"B", true}};
+  r = ComputeLayout(swapped, {"A"}, true);
+  CHECK(r.primaryHidden && Dec(r, "A").effectiveTray && !Dec(r, "B").effectiveTray);
+  // Three monitors, two trays.
+  std::vector<LayoutMonitor> three = {{"A", false}, {"P", true}, {"C", false}};
+  r = ComputeLayout(three, {"A", "C"}, true);
+  CHECK(r.traysShown == 2 && r.primaryHidden);
+  // No monitors at all.
+  r = ComputeLayout({}, {"B"}, true);
+  CHECK(r.monitors.empty() && r.traysShown == 0);
+}
+
+static IconEntry Icon(const char* id, int promoted, bool exe = true) {
+  IconEntry e;
+  e.id = id;
+  e.promoted = promoted;
+  e.exeExists = exe;
+  e.snapshotSize = 100;
+  return e;
+}
+
+static void TestShowAllAndRestore() {
+  std::vector<IconEntry> reg = {Icon("undecided", -1), Icon("userHidden", 0), Icon("shown", 1),
+                                Icon("staleUndecided", -1, false)};
+  auto c = ShowAllCandidates(reg, {});
+  CHECK(c.size() == 1 && c[0] == "undecided");           // never 0, never 1, never stale
+  CHECK(ShowAllCandidates(reg, {"undecided"}).empty());  // already handled once
+
+  // Show-all promoted "undecided" and "later"; user then hid "later" in Settings; "gone" uninstalled.
+  Ledger ledger;
+  ledger.Add("undecided");
+  ledger.Add("later");
+  ledger.Add("gone");
+  ledger.Add("undecided");
+  CHECK(ledger.promoted.size() == 3);
+  std::vector<IconEntry> now = {Icon("undecided", 1), Icon("later", 0), Icon("userHidden", 0)};
+  RestorePlan p = PlanRestore(ledger, now);
+  CHECK(p.unpromote.size() == 1 && p.unpromote[0] == "undecided");
+  CHECK(p.skipped.size() == 1 && p.skipped[0] == "later");
+  CHECK(p.gone.size() == 1 && p.gone[0] == "gone");
+  ledger.Remove("undecided");
+  CHECK(!ledger.Contains("undecided") && ledger.Contains("later"));
+  json::Value lj;
+  CHECK(json::Parse(LedgerToJson(ledger).Dump(), &lj));
+  CHECK(LedgerFromJson(lj).promoted == ledger.promoted);
+  CHECK(std::string(Icon("x", -1).State()) == "undecided");
+  CHECK(std::string(Icon("x", 0).State()) == "hidden");
+  CHECK(std::string(Icon("x", 1).State()) == "promoted");
+  IconEntry noSnap = Icon("x", -1);
+  noSnap.snapshotSize = 0;
+  CHECK(noSnap.Stale() && Icon("x", -1, false).Stale() && !Icon("x", -1).Stale());
+}
+
+static void TestConfig() {
+  Config c;
+  c.enabled = false;
+  c.trayMonitors = {"\\\\?\\DISPLAY#DEL4123#5&1a2b&0&UID4352#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}", "x\"y"};
+  c.hidePrimaryTray = true;
+  c.showAll = true;
+  c.winAFollowsCursor = false;
+  c.symbolsAllowDownload = true;
+  c.autostart = true;
+  Config::KnownMonitor k;
+  k.id = "m1";
+  k.name = "DELL U2720Q \xe6\x98\xbe\xe7\xa4\xba";
+  k.hasRect = true;
+  k.rect[0] = -1920, k.rect[2] = 0, k.rect[3] = 1080;
+  c.knownMonitors.push_back(k);
+  json::Value v;
+  std::string text = ConfigToJson(c).Dump();
+  CHECK(json::Parse(text, &v));
+  CHECK(ConfigFromJson(v) == c);
+  CHECK(v.Get("icons").Get("showAll").AsBool() == true);  // contract shape
+  json::Value empty;
+  CHECK(json::Parse("{}", &empty));
+  Config d = ConfigFromJson(empty);
+  CHECK(d == Config());
+  CHECK(d.enabled && !d.hidePrimaryTray && !d.showAll && d.winAFollowsCursor && !d.symbolsAllowDownload);
+  json::Value bad;
+  CHECK(json::Parse("{\"enabled\":\"yes\",\"trayMonitors\":[1,\"a\",\"a\"],\"icons\":5}", &bad));
+  Config b = ConfigFromJson(bad);
+  CHECK(b.enabled && b.trayMonitors.size() == 1 && b.trayMonitors[0] == "a" && !b.showAll);
+  wchar_t tmp[MAX_PATH];
+  GetTempPathW(MAX_PATH, tmp);
+  std::wstring path = std::wstring(tmp) + L"traytray-test-config.json";
+  CHECK(SaveConfig(path, c));
+  Config loaded;
+  CHECK(LoadConfig(path, &loaded) && loaded == c);
+  DeleteFileW(path.c_str());
+}
+
+static void TestJson() {
+  json::Value v;
+  CHECK(json::Parse(" {\"a\":[1,2.5,-3e2,true,false,null],\"s\":\"\\u00e9\\ud83d\\ude00\\n\\\"\"} ", &v));
+  CHECK(v.Get("a").Size() == 6 && v.Get("a").Items()[1].AsNumber() == 2.5 && v.Get("a").Items()[2].AsInt() == -300);
+  CHECK(v.Get("s").AsString() == "\xc3\xa9\xf0\x9f\x98\x80\n\"");
+  json::Value back;
+  CHECK(json::Parse(v.Dump(), &back) && back == v);
+  CHECK(!json::Parse("{\"a\":}", &v));
+  CHECK(!json::Parse("[1,2", &v));
+  CHECK(!json::Parse("{} x", &v));
+  CHECK(!json::Parse(std::string(100, '['), &v));  // depth limit
+  CHECK(json::Parse("\xef\xbb\xbf{}", &v));         // BOM
+  CHECK(json::Value(3).Dump() == "3" && json::Value(0.5).Dump() == "0.5");
+}
+
+static void TestIpcParsing() {
+  IpcRequest r;
+  std::string err;
+  CHECK(ParseRequest("{\"id\":1,\"method\":\"getState\",\"params\":{}}\r\n", &r, &err));
+  CHECK(r.method == "getState" && r.id.AsInt() == 1 && r.params.IsObject());
+  CHECK(ParseRequest("{\"id\":\"abc\",\"method\":\"setShowAll\",\"params\":{\"enabled\":true}}", &r, &err));
+  CHECK(r.id.AsString() == "abc" && r.params.Get("enabled").AsBool());
+  CHECK(ParseRequest("{\"method\":\"getIcons\",\"id\":7}", &r, &err) && r.params.IsObject());
+  CHECK(!ParseRequest("not json", &r, &err) && err.find("parse_error") != std::string::npos);
+  CHECK(!ParseRequest("[1]", &r, &err) && err.find("invalid_request") != std::string::npos);
+  CHECK(!ParseRequest("{\"method\":\"getState\"}", &r, &err) && err.find("\"id\":null") != std::string::npos);
+  CHECK(!ParseRequest("{\"id\":2}", &r, &err) && err.find("\"id\":2") != std::string::npos);
+  CHECK(!ParseRequest("{\"id\":3,\"method\":\"x\",\"params\":[1]}", &r, &err));
+  json::Value res = json::Value::MakeObject();
+  res["ok"] = true;
+  CHECK(ResultLine(json::Value(5), res) == "{\"id\":5,\"result\":{\"ok\":true}}");
+  CHECK(ErrorLine(json::Value("q"), "method_not_found", "nope") ==
+        "{\"id\":\"q\",\"error\":{\"code\":\"method_not_found\",\"message\":\"nope\"}}");
+  CHECK(NotificationLine("stateChanged", json::Value::MakeObject()) == "{\"method\":\"stateChanged\",\"params\":{}}");
+  CHECK(PipeName().rfind(L"\\\\.\\pipe\\TrayTray.Control.", 0) == 0);
+}
+
+int main() {
+  TestLayout();
+  TestShowAllAndRestore();
+  TestConfig();
+  TestJson();
+  TestIpcParsing();
+  printf("%d/%d checks passed\n", g_checks - g_failed, g_checks);
+  return g_failed ? 1 : 0;
+}
