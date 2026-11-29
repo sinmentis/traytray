@@ -57,7 +57,7 @@ The build uses MSVC 14.44 + SDK 26100 via `vcvars64.bat`, plus `dotnet` for the 
 | `getState` | — | see State below |
 | `setLayout` | `{trayMonitors: [monitorId] , hidePrimaryTray: bool}` | stores config, applies, returns State |
 | `identifyMonitors` | `{ms?: 3000}` | controller shows large numbered overlays on every monitor (number = `index` in State) |
-| `getIcons` | — | `{counts:{total, promoted, hidden, unmanaged}, items:[Icon]}` |
+| `getIcons` | — | `{showAll: bool, counts:{total, promoted, hidden, unmanaged}, items:[Icon]}` |
 | `setIconPromoted` | `{id, promoted: bool}` | writes `IsPromoted` (Windows is the source of truth; the result reflects the re-read value) |
 | `setShowAll` | `{enabled: bool}` | persistent policy, applies to future icons; never overrides `IsPromoted=0` |
 | `restoreIconPreferences` | — | undo show-all via the ledger; skips entries the user changed since |
@@ -102,3 +102,9 @@ Icon: `{"id": "<NotifyIconSettings subkey>", "name": "...", "exe": "C:\\...", "p
 ## Runtime testing rule
 
 Shell injection on the shared machine requires a runtime slot granted by the coordinator. Use only the controller (or `tools/recovery` while the controller is not ready) to inject.
+
+## Clarifications (v1.1, 2026-11-29)
+- `getIcons`, `iconsChanged` params, and the results of `setIconPromoted`/`setShowAll`/`restoreIconPreferences` all carry the getIcons shape, including top-level `showAll`.
+- `setLayout.trayMonitors` holds ids of **non-primary** monitors that should show a tray copy, including configured-but-disconnected ones. The primary's tray is governed only by `hidePrimaryTray`; a current-primary id in `trayMonitors` is ignored.
+- Configured-but-disconnected monitors stay in `State.monitors` with `connected:false` and `rect` = last known or null. For the primary, `configuredTray` = `!hidePrimaryTray`.
+- Result shapes: `setLayout`/`setEnabled`/`restoreNative` → State; `setSettings`/`getSettings` → settings object. Notifications: `stateChanged`/`iconsChanged`/`settingsChanged` carry the full payload; clients may also re-fetch.
