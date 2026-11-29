@@ -12,8 +12,9 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Win32;
 
-var pipeName = args.SkipWhile(a => a != "--pipe").Skip(1).FirstOrDefault()
-               ?? "TrayTray.Control." + System.Diagnostics.Process.GetCurrentProcess().SessionId;
+// Never uses the real pipe name by default, so it cannot block traytray.exe; point the UI at it with
+// `TrayTray.Settings.exe --pipe TrayTray.Control.mock`.
+var pipeName = args.SkipWhile(a => a != "--pipe").Skip(1).FirstOrDefault() ?? "TrayTray.Control.mock";
 args = args.Where((a, i) => a != "--pipe" && (i == 0 || args[i - 1] != "--pipe")).ToArray();
 
 if (args.Length >= 2 && args[0] == "send")

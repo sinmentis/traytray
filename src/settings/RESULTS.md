@@ -1,6 +1,6 @@
 # Settings UI — results (2026-11-29, Win11 26300.10075 x64, 2 monitors)
 
-✅ runtime-verified · 🟡 partial · ⚪ not run. "mock" = `src/settings/MockController` (real monitor + NotifyIconSettings data, in-memory setters); "real" = sibling `traytray.exe` on `\\.\pipe\TrayTray.Control.dev`, read-only.
+✅ runtime-verified · 🟡 partial · ⚪ not run. "mock" = `src/settings/MockController` on `\\.\pipe\TrayTray.Control.mock` (real monitor + NotifyIconSettings data, in-memory setters); "real" = sibling `traytray.exe` on `\\.\pipe\TrayTray.Control.dev`, read-only.
 
 | Item | Result | Evidence / notes |
 |---|---|---|
@@ -24,3 +24,5 @@
 | zh-CN / en-US strings | ✅ | zh-CN by system language; `--lang en-US` |
 | Follows system theme | 🟡 | dark only (OS theme not changed on the shared machine); all colors are theme resources |
 | Real controller: setters through the UI | ⚪ | not run: needs a runtime slot (setters can inject / write `IsPromoted`) |
+| Crash of pid 20236 (20:29, early skeleton build) | ✅ root-caused + fixed | Skeleton was built without `EnableMsixTooling`, so no `TrayTray.Settings.pri`; the first `x:Uid` XAML load fails fast in Microsoft.UI.Xaml.dll (0xc000027b, XamlParseException in `MainWindow` ctor). Reproduced on the current build by deleting the .pri. Fix: startup check shows a clear "reinstall" message and exits with code 2 (verified: no crash event); `build.cmd` fails if the .pri is missing. The current build was never affected |
+| Mock never blocks the real controller | ✅ | mock default pipe is `TrayTray.Control.mock` (UI: `--pipe TrayTray.Control.mock`); first server instance uses `FirstPipeInstance` |

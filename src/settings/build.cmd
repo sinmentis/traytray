@@ -7,6 +7,8 @@ set OUT=%HERE%..\..\build\bin
 where dotnet >nul 2>&1 || (echo dotnet SDK 10 not found & exit /b 1)
 
 dotnet publish "%HERE%TrayTray.Settings\TrayTray.Settings.csproj" -c Release -r win-x64 -p:Platform=x64 -o "%OUT%" -nologo -v:q || exit /b 1
+rem The app cannot load any XAML without its resource index (crash seen in Phase 1 when it was missing).
+if not exist "%OUT%\TrayTray.Settings.pri" (echo TrayTray.Settings.pri was not produced & exit /b 1)
 
 if /i "%~1"=="mock" (
   dotnet build "%HERE%MockController\MockController.csproj" -c Release -o "%HERE%..\..\build\mock" -nologo -v:q || exit /b 1

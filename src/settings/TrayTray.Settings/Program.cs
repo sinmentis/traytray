@@ -18,6 +18,16 @@ public static partial class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // Without the app's resource index every XAML load (x:Uid) fails with a fail-fast in
+        // Microsoft.UI.Xaml.dll. That is a broken install; say so instead of crashing.
+        var pri = Path.Combine(AppContext.BaseDirectory, "TrayTray.Settings.pri");
+        if (!File.Exists(pri))
+        {
+            MessageBoxW(0, $"TrayTray Settings is incomplete: {pri} is missing. Please reinstall TrayTray.\n\nTrayTray 设置文件不完整：缺少 {pri}。请重新安装 TrayTray。",
+                "TrayTray", 0x10);
+            return 2;
+        }
+
         ComWrappersSupport.InitializeComWrappers();
         if (RedirectToExistingInstance())
             return 0;
@@ -59,4 +69,7 @@ public static partial class Program
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool AllowSetForegroundWindow(uint pid);
+
+    [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int MessageBoxW(nint hwnd, string text, string caption, uint type);
 }
