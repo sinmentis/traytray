@@ -43,6 +43,7 @@ void Log(const wchar_t* component, const wchar_t* fmt, ...);
 HANDLE CreateSharedEvent(const wchar_t* name, bool manualReset);
 bool SignalKillSwitch();
 bool ResetKillSwitch();
+bool IsKillSwitchSignaled();
 bool IsWatchdogRunning();
 bool SetInjectionActive(bool active);  // false if watchdog's event does not exist
 bool IsInjectionActive();

@@ -4,6 +4,7 @@
 
 #include "../config.h"
 #include "../icons.h"
+#include "../inject.h"
 #include "../ipc.h"
 #include "../json.h"
 #include "../layout.h"
@@ -183,12 +184,23 @@ static void TestIpcParsing() {
   CHECK(PipeName().rfind(L"\\\\.\\pipe\\TrayTray.Control.", 0) == 0);
 }
 
+static void TestInjectionGate() {
+  InjectionGate gate;
+  uint64_t generation = gate.Generation();
+  int starts = 0;
+  CHECK(gate.WithCurrentGeneration(generation, [&] { ++starts; }));
+  gate.Cancel();
+  CHECK(!gate.WithCurrentGeneration(generation, [&] { ++starts; }));
+  CHECK(starts == 1);
+}
+
 int main() {
   TestLayout();
   TestShowAllAndRestore();
   TestConfig();
   TestJson();
   TestIpcParsing();
+  TestInjectionGate();
   printf("%d/%d checks passed\n", g_checks - g_failed, g_checks);
   return g_failed ? 1 : 0;
 }

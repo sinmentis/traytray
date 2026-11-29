@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <deque>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <vector>
@@ -76,6 +77,7 @@ struct InjectJob {
   std::vector<std::pair<DWORD, HostKind>> targets;
   std::wstring dll;
   bool allowDownload = false;
+  uint64_t injectionGeneration = 0;
   // results
   std::vector<std::pair<DWORD, InjectResult>> results;
   std::vector<std::wstring> details;
@@ -151,6 +153,7 @@ class Controller {
   IpcServer ipc_;
   HANDLE killSwitch_ = nullptr;
   HANDLE injectionActive_ = nullptr;
+  std::shared_ptr<InjectionGate> injectionGate_ = std::make_shared<InjectionGate>();
   std::vector<Target> targets_;
   std::deque<ULONGLONG> quickDeaths_;
   bool tripped_ = false;
@@ -418,6 +421,7 @@ void Controller::StartInjectJob(std::vector<std::pair<DWORD, HostKind>> list) {
   job->targets = std::move(list);
   job->dll = shellDll_;
   job->allowDownload = cfg_.symbolsAllowDownload;
+  job->injectionGeneration = injectionGate_->Generation();
   ULONGLONG now = GetTickCount64();
   for (auto& t : targets_)
     for (const auto& [pid, host] : job->targets)
@@ -430,13 +434,15 @@ void Controller::StartInjectJob(std::vector<std::pair<DWORD, HostKind>> list) {
   struct Ctx {
     InjectJob* job;
     HWND wnd;
+    std::shared_ptr<InjectionGate> gate;
   };
-  auto* ctx = new Ctx{job, wnd};
+  auto* ctx = new Ctx{job, wnd, injectionGate_};
   HANDLE th = CreateThread(
       nullptr, 0,
       [](LPVOID p) -> DWORD {
         auto* c = static_cast<Ctx*>(p);
         InjectJob* j = c->job;
+        auto gate = c->gate;
         auto missing = MissingSymbolCaches();
         if (!missing.empty()) {
           Log(kComp, L"%zu symbol cache(s) missing; resolving (download %s)", missing.size(),
@@ -444,9 +450,47 @@ void Controller::StartInjectJob(std::vector<std::pair<DWORD, HostKind>> list) {
           j->symbolsMissing = ResolveSymbolsOutOfProcess(missing, j->allowDownload, 10 * 60 * 1000);
         }
         for (const auto& [pid, host] : j->targets) {
-          // Re-check the gate right before touching a process.
           std::wstring detail;
-          InjectResult r = SentinelExists() ? InjectResult::Refused : InjectDll(pid, j->dll, &detail);
+          RemoteThreadStarter starter = [gate, generation = j->injectionGeneration](
+                                            HANDLE proc, LPTHREAD_START_ROUTINE loadLib, void* remote) {
+            for (;;) {
+              if (gate->Generation() != generation || SentinelExists()) return RemoteThreadStart{true};
+              if (IsKillSwitchSignaled() && CountInjectedModules() > 0) {
+                Sleep(100);
+                continue;
+              }
+
+              RemoteThreadStart start;
+              bool waitForUnload = false;
+              bool current = gate->WithCurrentGeneration(generation, [&] {
+                if (SentinelExists()) {
+                  start.cancelled = true;
+                  return;
+                }
+                if (IsKillSwitchSignaled()) {
+                  if (CountInjectedModules() > 0) {
+                    waitForUnload = true;
+                    return;
+                  }
+                  if (!ResetKillSwitch()) {
+                    start.error = ERROR_GEN_FAILURE;
+                    return;
+                  }
+                }
+                SetInjectionActive(true);
+                start.thread = CreateRemoteThread(proc, nullptr, 0, loadLib, remote, 0, nullptr);
+                if (!start.thread) start.error = GetLastError();
+              });
+              if (!current) return RemoteThreadStart{true};
+              if (waitForUnload) {
+                Sleep(100);
+                continue;
+              }
+              return start;
+            }
+          };
+          InjectResult r =
+              SentinelExists() ? InjectResult::Refused : InjectDll(pid, j->dll, &detail, starter);
           j->results.push_back({pid, r});
           j->details.push_back(detail);
         }
@@ -524,8 +568,8 @@ void Controller::Trip(const std::wstring& why) {
   tripped_ = true;
   Log(kComp, L"CRASH-LOOP BREAKER TRIPPED: %s", why.c_str());
   bool s = CreateSentinel((L"crash-loop breaker: " + why).c_str());
-  bool k = SignalKillSwitch();
-  SetInjectionActive(false);
+  UnloadHooks();
+  bool k = IsKillSwitchSignaled();
   Log(kComp, L"sentinel written=%d kill switch signaled=%d; controller stays running in native mode", s, k);
   WriteShellState();
   KillTimer(wnd_, T_POLL);
@@ -553,6 +597,7 @@ void Controller::Trip(const std::wstring& why) {
 }
 
 void Controller::UnloadHooks() {
+  injectionGate_->Cancel();
   SignalKillSwitch();
   SetInjectionActive(false);
   for (auto& t : targets_) t.attempted = false, t.injectedAt = 0;
@@ -582,6 +627,7 @@ void Controller::Resume() {
   quickDeaths_.clear();
   notice_.clear();
   for (auto& t : targets_) t.attempted = false;
+  injectionGate_->Cancel();
   // Hooks from before the pause are gone: re-arm the kill switch now so status tools show "clear".
   if (CountInjectedModules() == 0) ResetKillSwitch();
   Log(kComp, L"resume");
@@ -618,6 +664,7 @@ void Controller::EmergencyRestore() {
                L"緊急復元（Ctrl+Alt+Shift+F12）：標準の配置を復元しました。再開するには「再開」を選択してください。",
                L"Restauración de emergencia (Ctrl+Alt+Shift+F12): diseño nativo restaurado. Elige Reanudar para reactivar.",
                L"Notfallwiederherstellung (Strg+Alt+Umschalt+F12): Natives Layout wiederhergestellt. Wählen Sie „Fortsetzen“ zum Reaktivieren.");
+  UnloadHooks();
   WriteShellState();  // mode stays as configured; the sentinel + kill switch stop the hooks
   Spawn(
       [](LPVOID p) -> DWORD {
@@ -641,8 +688,7 @@ void Controller::Exit() {
   cfg_.enabled = false;  // not persisted
   WriteShellState();
   cfg_.enabled = wasEnabled;
-  SignalKillSwitch();
-  SetInjectionActive(false);
+  UnloadHooks();
   ULONGLONG end = GetTickCount64() + 3000;
   while (CountInjectedModules() > 0 && GetTickCount64() < end) Sleep(100);
   int left = CountInjectedModules();
@@ -1171,6 +1217,7 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
       return 0;
     case kMsgClearSentinel:
       Log(kComp, L"--clear-sentinel received: breaker reset, injection re-enabled");
+      injectionGate_->Cancel();
       tripped_ = false;
       quickDeaths_.clear();
       notice_.clear();
@@ -1181,6 +1228,7 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
       NotifyStateSoon();
       return 0;
     case kMsgSentinelSet:
+      UnloadHooks();
       for (auto& t : targets_) t.attempted = false, t.injectedAt = 0;
       UpdateTrayIcon();
       NotifyStateSoon();

@@ -181,6 +181,14 @@ bool ResetKillSwitch() {
   return ok != FALSE;
 }
 
+bool IsKillSwitchSignaled() {
+  HANDLE h = OpenEventW(SYNCHRONIZE, FALSE, kKillSwitchName);
+  if (!h) return false;
+  bool signaled = WaitForSingleObject(h, 0) == WAIT_OBJECT_0;
+  CloseHandle(h);
+  return signaled;
+}
+
 bool IsWatchdogRunning() {
   HANDLE h = OpenMutexW(SYNCHRONIZE, FALSE, kWatchdogMutexName);
   if (!h) return false;

@@ -10,6 +10,7 @@
 #include "windhawk_utils.h"
 
 #include <atomic>
+#include <memory>
 #include <mutex>
 
 namespace tt::shell {
@@ -42,6 +43,11 @@ DWORD g_workerId;
 HANDLE g_workerReady;
 std::mutex g_requestMutex;
 RECT g_requestRect;
+
+struct ProbeContext {
+    HookGuard lifetime;
+    std::atomic<bool> available{false};
+};
 
 DWORD WINAPI Worker(void*) {
     TT_HOOK_GUARD();  // unload waits for this thread like for a hook call
@@ -90,11 +96,15 @@ bool EnsureWorker() {
 }
 
 DWORD WINAPI ProbeThread(void* param) {
-    auto* ok = static_cast<bool*>(param);
+    TT_HOOK_GUARD();
+    std::unique_ptr<std::shared_ptr<ProbeContext>> context(
+        static_cast<std::shared_ptr<ProbeContext>*>(param));
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 0;
     IUnknown* obj = nullptr;
-    *ok = SUCCEEDED(CoCreateInstance(kClsidInputSwitchControl, nullptr, CLSCTX_INPROC_SERVER, IID_IUnknown,
-                                     reinterpret_cast<void**>(&obj)));
+    (*context)->available.store(
+        SUCCEEDED(CoCreateInstance(kClsidInputSwitchControl, nullptr, CLSCTX_INPROC_SERVER, IID_IUnknown,
+                                   reinterpret_cast<void**>(&obj))),
+        std::memory_order_release);
     if (obj) obj->Release();
     CoUninitialize();
     return 0;
@@ -104,9 +114,21 @@ DWORD WINAPI ProbeThread(void* param) {
 
 bool InitIme() {
     bool ok = false;
-    if (HANDLE t = CreateThread(nullptr, 0, ProbeThread, &ok, 0, nullptr)) {
-        WaitForSingleObject(t, 10000);
+    auto context = std::make_shared<ProbeContext>();
+    auto* threadContext = new std::shared_ptr<ProbeContext>(context);
+    if (HANDLE t = CreateThread(nullptr, 0, ProbeThread, threadContext, 0, nullptr)) {
+        DWORD wait = WaitForSingleObject(t, 10000);
+        if (wait == WAIT_OBJECT_0) {
+            ok = context->available.load(std::memory_order_acquire);
+        } else if (wait == WAIT_TIMEOUT) {
+            TT_LOG(L"input switcher probe did not finish within 10 s");
+        } else {
+            TT_LOG(L"input switcher probe wait failed: %u", GetLastError());
+        }
         CloseHandle(t);
+    } else {
+        delete threadContext;
+        TT_LOG(L"input switcher probe thread creation failed: %u", GetLastError());
     }
     g_available = ok;
     TT_LOG(L"input switcher %s", ok ? L"available" : L"unavailable (CLSID_InputSwitchControl not creatable)");

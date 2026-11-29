@@ -22,6 +22,7 @@ TrayTray.Settings.exe  --named pipe (JSON)-->  traytray.exe  --shared memory--> 
   - stopping the enhancement on exit.
 - **Injection.** It loads `traytray_shell.dll` into the shell `explorer.exe` and every accessible `ShellHost.exe` in the session.
   - It re-injects after an Explorer restart or a ShellHost recycle.
+  - If remote `LoadLibraryW` exceeds its wait, the controller preserves the remote path and staged DLL until the load thread finishes; a pending marker prevents startup cleanup from deleting a DLL still needed by a live target.
   - Nothing is registered persistently, so restarting Explorer always returns the native taskbar.
 - **Monitor model.** Monitors are identified by DisplayConfig target device path, which survives GDI renames such as `DISPLAY3` → `DISPLAY2`.
   - Effective layout = connected monitors ∩ configured monitors.
