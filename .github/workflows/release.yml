@@ -3,7 +3,6 @@ name: Release
 on:
   push:
     tags: ['v*']
-    branches: [sinmentis-release-version-ci-packaging]
   workflow_dispatch:
     inputs:
       dry-run:
