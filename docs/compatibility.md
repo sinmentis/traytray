@@ -39,7 +39,7 @@ TrayTray hooks private parts of the Windows shell. After a Windows update, it ch
 - **Win+N:** always opens the notification center on the primary monitor.
 - **Older tray apps:** apps that use the legacy notify-icon API (`NOTIFYICON_VERSION` < 4) place their context menu at the mouse cursor. Real clicks are unaffected; keyboard invocation can open the menu on another monitor.
 - **Shared icon settings:** icon visibility is the same for every monitor. Per-monitor icon rules are out of scope.
-- **Separate pins are TrayTray's own record.** Windows keeps one pin list; pins without an assigned taskbar (pinned before, or by an installer) stay on the main taskbar. "Properties" of a pin is shared by all taskbars. Other taskbar mods that filter task buttons (for example Windhawk's *Independent taskbar per monitor*) conflict with this feature; turn one of them off.
+- **Separate pins are TrayTray's own record.** Windows keeps one pin list; pins without an assigned taskbar (pinned before, or by an installer) stay on the main taskbar. "Properties" of a pin is shared by all taskbars. Pins belong to a taskbar's role (main, then the others from left to right), not to a physical monitor: after changing which monitor is the main one, or rearranging monitors, the pins stay with the role. Other taskbar mods that filter task buttons (for example Windhawk's *Independent taskbar per monitor*) conflict with this feature; turn one of them off.
 
 ## Resource use (measured on the tested build)
 

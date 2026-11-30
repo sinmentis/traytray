@@ -19,6 +19,7 @@
 #include "windhawk_utils.h"
 #include "symbol_list.h"
 #include "tt_shell.h"
+#include "pins_roles.h"
 
 #include <windows.h>
 #include <intrin.h>
@@ -134,28 +135,52 @@ static std::wstring Lower(std::wstring s) {
 
 // ---------- Monitor numbers
 
-static BOOL CALLBACK MonEnum(HMONITOR m, HDC, LPRECT r, LPARAM lp) {
-    auto* v = (std::vector<std::pair<LONG, HMONITOR>>*)lp;
-    v->push_back({r->left, m});
-    return TRUE;
-}
 
-// Taskbar number (1..kMaxMon) per physical monitor, kept in "monitorSlots" so that pins stay on
-// their monitor when the layout changes. First run: numbered from left to right. When all
-// numbers are taken, the monitor that has been disconnected longest gives up its number.
+// TRAYTRAY: taskbar number by role, not by physical monitor (see pins_roles.h): the primary is 1, the others 2, 3, ...
+// from left to right. Windows can report the same monitor under another device ID (other port, dock, wake), which
+// made upstream's per-monitor numbers ("monitorSlots") lose the pins of the primary.
 constexpr int kMaxMon = 32;
-struct MonSlot {
-    int n;
-    unsigned seq;  // last seen (higher = more recent)
-};
 static std::mutex g_slotMx;
-static std::map<std::wstring, MonSlot> g_slots;
-static std::set<std::wstring> g_connected;  // monitors connected at the last check
-static unsigned g_slotSeq = 0;
-static bool g_slotsLoaded = false;
 static std::map<HMONITOR, std::pair<RECT, int>> g_slotCache;
 static DWORD g_slotCacheTick = 0;
 
+struct MonPlaceCtx {
+    std::vector<HMONITOR> handles;
+    std::vector<tt::pins::MonitorPlace> places;
+};
+static BOOL CALLBACK MonPlaceEnum(HMONITOR m, HDC, LPRECT r, LPARAM lp) {
+    auto* c = (MonPlaceCtx*)lp;
+    MONITORINFO mi{.cbSize = sizeof(mi)};
+    GetMonitorInfoW(m, &mi);
+    c->handles.push_back(m);
+    c->places.push_back({(mi.dwFlags & MONITORINFOF_PRIMARY) != 0, r->left, r->top});
+    return TRUE;
+}
+
+static int MonNumber(HMONITOR m) {
+    if (!m) return 0;
+    MONITORINFO mi{.cbSize = sizeof(mi)};
+    if (!GetMonitorInfoW(m, &mi)) return 0;
+    std::lock_guard<std::mutex> l(g_slotMx);
+    DWORD now = GetTickCount();
+    if (now - g_slotCacheTick > 2000) {
+        g_slotCache.clear();
+        g_slotCacheTick = now;
+    }
+    auto c = g_slotCache.find(m);
+    if (c != g_slotCache.end() && EqualRect(&c->second.first, &mi.rcMonitor)) return c->second.second;
+    MonPlaceCtx ctx;
+    EnumDisplayMonitors(nullptr, nullptr, MonPlaceEnum, (LPARAM)&ctx);
+    std::vector<int> numbers = tt::pins::RoleNumbers(ctx.places);
+    int n = 0;
+    for (size_t i = 0; i < ctx.handles.size(); i++) {
+        if (ctx.handles[i] == m) n = numbers[i] <= kMaxMon ? numbers[i] : 0;
+    }
+    g_slotCache[m] = {mi.rcMonitor, n};
+    return n;
+}
+
+// Device interface name of a monitor (2.6.0 stored its numbers by it)
 static std::wstring MonitorId(HMONITOR m) {
     MONITORINFOEXW mi{};
     mi.cbSize = sizeof(mi);
@@ -163,125 +188,6 @@ static std::wstring MonitorId(HMONITOR m) {
     DISPLAY_DEVICEW dd{.cb = sizeof(dd)};
     if (EnumDisplayDevicesW(mi.szDevice, 0, &dd, EDD_GET_DEVICE_INTERFACE_NAME) && dd.DeviceID[0]) return Lower(dd.DeviceID);
     return Lower(mi.szDevice);
-}
-
-// "id|number|seq;..."
-static void LoadSlots() {
-    std::vector<wchar_t> buf(16384);
-    Wh_GetStringValue(L"monitorSlots", buf.data(), buf.size());
-    std::wstring s = buf.data();
-    for (size_t pos = 0; pos < s.size();) {
-        size_t end = s.find(L';', pos);
-        if (end == std::wstring::npos) end = s.size();
-        std::wstring e = s.substr(pos, end - pos);
-        pos = end + 1;
-        size_t b2 = e.rfind(L'|');
-        if (b2 == std::wstring::npos || b2 == 0) continue;
-        size_t b1 = e.rfind(L'|', b2 - 1);
-        if (b1 == std::wstring::npos) continue;
-        int n = _wtoi(e.c_str() + b1 + 1);
-        unsigned seq = wcstoul(e.c_str() + b2 + 1, nullptr, 10);
-        if (n < 1 || n > kMaxMon) continue;
-        g_slots[e.substr(0, b1)] = {n, seq};
-        g_slotSeq = std::max(g_slotSeq, seq + 1);
-    }
-}
-
-static std::set<std::wstring> ConnectedIds() {
-    std::vector<std::pair<LONG, HMONITOR>> v;
-    EnumDisplayMonitors(nullptr, nullptr, MonEnum, (LPARAM)&v);
-    std::set<std::wstring> r;
-    for (auto& [x, hm] : v) r.insert(MonitorId(hm));
-    return r;
-}
-
-static void TouchSlots(const std::set<std::wstring>& connected) {
-    for (auto& id : connected) {
-        auto i = g_slots.find(id);
-        if (i != g_slots.end()) i->second.seq = g_slotSeq++;
-    }
-}
-
-static void SaveSlots() {
-    std::wstring out;
-    for (auto& [id, s] : g_slots) out += id + L"|" + std::to_wstring(s.n) + L"|" + std::to_wstring(s.seq) + L";";
-    Wh_SetStringValue(L"monitorSlots", out.c_str());
-}
-
-// Monitors connected or disconnected since the last check: both count as seen now
-static void UpdateConnected() {
-    std::set<std::wstring> cur = ConnectedIds();
-    if (cur == g_connected) return;
-    TouchSlots(g_connected);
-    TouchSlots(cur);
-    g_connected = std::move(cur);
-    SaveSlots();
-}
-
-static void ForgetMonitor(int n);
-static void ForgetMonitorLater(int n);
-
-static int MonNumberLocked(HMONITOR m, const MONITORINFO& mi, std::vector<int>& freed) {
-    DWORD now = GetTickCount();
-    if (!g_slotsLoaded) {
-        g_slotsLoaded = true;
-        LoadSlots();
-    }
-    if (now - g_slotCacheTick > 2000) {
-        g_slotCache.clear();
-        g_slotCacheTick = now;
-        UpdateConnected();
-    }
-    auto c = g_slotCache.find(m);
-    if (c != g_slotCache.end() && EqualRect(&c->second.first, &mi.rcMonitor)) return c->second.second;
-
-    std::wstring id = MonitorId(m);
-    auto it = id.empty() ? g_slots.end() : g_slots.find(id);
-    if (!id.empty() && it == g_slots.end()) {
-        std::vector<std::pair<LONG, HMONITOR>> v;
-        EnumDisplayMonitors(nullptr, nullptr, MonEnum, (LPARAM)&v);
-        std::sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.first < b.first; });
-        UpdateConnected();
-        for (auto& [x, hm] : v) {  // new monitors get the lowest free numbers, left to right
-            std::wstring vid = MonitorId(hm);
-            if (vid.empty() || g_slots.count(vid)) continue;
-            std::set<int> used;
-            for (auto& [k, s] : g_slots) used.insert(s.n);
-            int n = 1;
-            while (n <= kMaxMon && used.count(n)) n++;
-            if (n > kMaxMon) {
-                auto old = g_slots.end();
-                for (auto i = g_slots.begin(); i != g_slots.end(); ++i) {
-                    if (!g_connected.count(i->first) && (old == g_slots.end() || i->second.seq < old->second.seq)) old = i;
-                }
-                if (old == g_slots.end()) break;
-                n = old->second.n;
-                g_slots.erase(old);
-                freed.push_back(n);
-            }
-            g_slots[vid] = {n, g_slotSeq++};
-        }
-        SaveSlots();
-        it = g_slots.find(id);
-    }
-    int n = it != g_slots.end() ? it->second.n : 0;
-    g_slotCache[m] = {mi.rcMonitor, n};  // also a miss, so it isn't retried on every call
-    return n;
-}
-
-static int MonNumber(HMONITOR m) {
-    if (!m) return 0;
-    MONITORINFO mi{.cbSize = sizeof(mi)};
-    if (!GetMonitorInfoW(m, &mi)) return 0;
-    std::vector<int> freed;
-    int n;
-    {
-        std::lock_guard<std::mutex> l(g_slotMx);
-        n = MonNumberLocked(m, mi, freed);
-    }
-    // Callers may hold locks (e.g. the button order): forget the freed numbers later on the taskbar thread
-    for (int f : freed) ForgetMonitorLater(f);
-    return n;
 }
 
 static bool MonIsPrimary(HMONITOR m) {
@@ -625,19 +531,6 @@ static DWORD g_initTick = 0;  // when the feature was turned on
 static const wchar_t kMsgClass[] = L"TrayTrayTaskbarPinsMsg";
 static const UINT kMsgCleanup = WM_APP + 0x51;
 static const UINT kMsgSync = WM_APP + 0x52;    // posted: re-apply all pins on the taskbar thread
-static const UINT kMsgForget = WM_APP + 0x53;  // posted: a monitor number was handed to another monitor
-// In Explorer always on the taskbar thread: kept until the message window exists
-static std::mutex g_forgetMx;
-static std::vector<int> g_pendingForget;
-static void ForgetMonitorLater(int n) {
-    if (g_msgWnd && PostMessageW(g_msgWnd, kMsgForget, n, 0)) return;
-    if (!g_isExplorer) {  // the button order isn't used there
-        ForgetMonitor(n);
-        return;
-    }
-    std::lock_guard<std::mutex> l(g_forgetMx);
-    g_pendingForget.push_back(n);
-}
 static const UINT_PTR kReevalTimerId = 1;
 static const UINT_PTR kApplyTimerId = 2;
 static const UINT_PTR kSyncTimerId = 3;
@@ -1329,10 +1222,6 @@ static LRESULT CALLBACK MsgWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         if (cd->dwData == kCopyUnpinOne) return HandleUnpinOne(app.c_str());
         return 0;
     }
-    if (msg == kMsgForget) {
-        if (!g_unloading && wp >= 1 && wp <= kMaxMon) ForgetMonitor((int)wp);
-        return 0;
-    }
     if (msg == kMsgSync) {
         if (!g_unloading) SyncAll();
         return 0;
@@ -1401,9 +1290,6 @@ static void EnsureMsgWnd() {
     }
     g_syncRuns = 0;
     SetTimer(g_msgWnd, kSyncTimerId, 3000, nullptr);  // sync once the taskbar rebuilt its buttons
-    std::lock_guard<std::mutex> l(g_forgetMx);         // monitor numbers handed over before it existed
-    for (int n : g_pendingForget) PostMessageW(g_msgWnd, kMsgForget, n, 0);
-    g_pendingForget.clear();
 }
 
 // Run a function on the taskbar thread: a short WH_CALLWNDPROC hook on the thread, then a message to the taskbar
@@ -2394,23 +2280,6 @@ static void SyncTimerProc() {
     if (++g_syncRuns < 2) SetTimer(g_msgWnd, kSyncTimerId, 5000, nullptr);  // second pass
 }
 
-// A number that goes to a new monitor: drop the old monitor's pins
-static void ForgetMonitor(int n) {
-    auto rules = LoadPinRules();
-    for (auto& [key, mask] : rules) mask &= ~(1u << (n - 1));
-    std::erase_if(rules, [](auto& kv) { return kv.second == 0; });
-    SavePinRules(rules);
-    LoadRules();
-    {
-        std::lock_guard<std::mutex> l(g_orderMx);
-        LoadPinOrderLocked();
-        g_pinOrder.erase(n);
-        SaveOrderLocked(n);  // deletes the value
-    }
-    if (g_msgWnd) PostMessageW(g_msgWnd, kMsgSync, 0, 0);  // pins that lost their taskbar
-    Wh_Log(L"-> Taskbar number %d reused for a new monitor", n);
-}
-
 // .lnk file behind the pin (empty for packaged apps without a shortcut)
 static std::wstring GroupLinkPath(void* g) {
     PCIDLIST_ABSOLUTE p = pGroupGetShortcutIDList ? pGroupGetShortcutIDList(g) : nullptr;
@@ -2499,10 +2368,10 @@ static unsigned MaskOf(void* g) {
     unsigned m = AssignedMonitor(g);
     if (m) return m;
     if (kPinsOnAll) {  // all connected taskbars
-        std::vector<std::pair<LONG, HMONITOR>> v;
-        EnumDisplayMonitors(nullptr, nullptr, MonEnum, (LPARAM)&v);
+        MonPlaceCtx ctx;
+        EnumDisplayMonitors(nullptr, nullptr, MonPlaceEnum, (LPARAM)&ctx);
         unsigned all = 0;
-        for (auto& [x, hm] : v) {
+        for (HMONITOR hm : ctx.handles) {
             int n = MonNumber(hm);
             if (n >= 1) all |= 1u << (n - 1);
         }
@@ -3061,6 +2930,75 @@ bool PinsInit() {
     return true;
 }
 
+// TRAYTRAY: one-time move from 2.6.0's per-monitor numbers ("monitorSlots": "id|n|seq;") to role numbers. Rules and
+// orders of monitors that are not connected any more go to the primary taskbar.
+static void MigrateToRoles() {
+    wchar_t flag[16];
+    Wh_GetStringValue(L"numbering", flag, 16);
+    if (!wcscmp(flag, L"role")) return;
+    std::vector<wchar_t> buf(32768);
+    Wh_GetStringValue(L"monitorSlots", buf.data(), buf.size());
+    std::wstring all = buf.data();
+    struct Slot {
+        int n;
+        unsigned long long seq;
+    };
+    std::map<std::wstring, Slot> slots;
+    for (size_t p = 0; p < all.size();) {
+        size_t e = all.find(L';', p);
+        if (e == std::wstring::npos) e = all.size();
+        std::wstring part = all.substr(p, e - p);
+        size_t b1 = part.find(L'|'), b2 = b1 == std::wstring::npos ? b1 : part.find(L'|', b1 + 1);
+        if (b2 != std::wstring::npos) {
+            int n = _wtoi(part.c_str() + b1 + 1);
+            if (n >= 1 && n <= kMaxMon) slots[part.substr(0, b1)] = {n, _wcstoui64(part.c_str() + b2 + 1, nullptr, 10)};
+        }
+        p = e + 1;
+    }
+    if (!slots.empty()) {
+        MonPlaceCtx ctx;
+        EnumDisplayMonitors(nullptr, nullptr, MonPlaceEnum, (LPARAM)&ctx);
+        std::vector<int> roles = tt::pins::RoleNumbers(ctx.places);
+        std::map<int, int> oldToRole;
+        for (size_t i = 0; i < ctx.handles.size(); i++) {
+            auto it = slots.find(MonitorId(ctx.handles[i]));
+            if (it != slots.end()) oldToRole[it->second.n] = roles[i];
+        }
+        auto rules = LoadPinRules();
+        for (auto& [key, mask] : rules) mask = tt::pins::MigrateMask(mask, oldToRole);
+        std::erase_if(rules, [](auto& kv) { return kv.second == 0; });
+        SavePinRules(rules);
+
+        std::map<int, std::wstring> oldOrder;
+        for (int n = 1; n <= kMaxMon; n++) {
+            buf[0] = 0;
+            Wh_GetStringValue(OrderValueName(n).c_str(), buf.data(), buf.size());
+            if (buf[0]) oldOrder[n] = buf.data();
+            Wh_DeleteValue(OrderValueName(n).c_str());
+        }
+        std::map<int, std::wstring> newOrder;
+        for (auto& [oldN, role] : oldToRole)
+            if (oldOrder.count(oldN) && role <= kMaxMon) newOrder[role] = oldOrder[oldN];
+        if (!newOrder.count(1)) {  // primary without an order: the monitor that was connected last
+            unsigned long long best = 0;
+            for (auto& [id, s] : slots)
+                if (!oldToRole.count(s.n) && oldOrder.count(s.n) && s.seq >= best) {
+                    best = s.seq;
+                    newOrder[1] = oldOrder[s.n];
+                }
+        }
+        for (auto& [n, s] : newOrder) Wh_SetStringValue(OrderValueName(n).c_str(), s.c_str());
+        {
+            std::lock_guard<std::mutex> l(g_orderMx);
+            g_pinOrder.clear();
+            g_orderLoaded = false;
+        }
+        Wh_DeleteValue(L"monitorSlots");
+        TT_LOG(L"pins: moved %zu rules and %zu orders to role numbers", rules.size(), newOrder.size());
+    }
+    Wh_SetStringValue(L"numbering", L"role");
+}
+
 void PinsSetMode(tt::TaskbarPins mode) {
     g_mode = (uint32_t)mode;
     if (!g_available) return;
@@ -3074,6 +3012,7 @@ void PinsSetMode(tt::TaskbarPins mode) {
     }
     if (on) {
         g_s.pinsEverywhere = everywhere;
+        if (g_isExplorer) MigrateToRoles();
         LoadRules();
         g_realMode = ReadAdvancedDword(L"MMTaskbarMode", 0);
         g_initTick = GetTickCount();

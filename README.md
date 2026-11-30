@@ -43,6 +43,7 @@ TrayTray shows your pinned apps on your other taskbars and keeps window buttons 
   - Each taskbar keeps its own order of buttons, also after a restart.
   - Drag a pin onto another taskbar to move it there.
   - Apps you pinned before stay on the main taskbar; pin them on the others as you like.
+  - Pins belong to the taskbar's place, not to a physical monitor: the main taskbar keeps its pins, and the other taskbars are matched from left to right. Swapping a monitor or plugging it into another port does not lose them.
 - **Same on every taskbar.** Every taskbar shows the same pins. Pin and unpin as usual.
 - **Off.** The Windows default.
 

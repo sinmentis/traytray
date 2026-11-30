@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-01
+
+### Fixed
+- Separate pins could disappear from the main taskbar when Windows reported the same monitor under a new device ID (another port, dock or wake from sleep). Taskbars are now numbered by role: the main taskbar is 1, the others 2, 3, ... from left to right. Rules and button orders saved by 2.6.0 are moved over once; those of monitors that are not connected go to the main taskbar.
+
 ## [2.6.0] - 2026-11-30
 
 ### Added

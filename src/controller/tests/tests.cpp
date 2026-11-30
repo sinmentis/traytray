@@ -9,6 +9,7 @@
 #include "../json.h"
 #include "../layout.h"
 #include "../update.h"
+#include "../../shellhook/pins_roles.h"
 
 using namespace tt;
 
@@ -250,6 +251,20 @@ static void TestUpdate() {
   CHECK(!update::FindChecksum(sums, "TrayTray-2.4.0-win-x64", &hex));
 }
 
+static void TestPinRoles() {
+  using tt::pins::MonitorPlace;
+  // Primary is 1 whatever its position or device ID; the others go left to right.
+  auto n = tt::pins::RoleNumbers({{false, 1903, -1080}, {true, 0, 0}, {false, -1920, 0}});
+  CHECK(n[1] == 1 && n[2] == 2 && n[0] == 3);
+  // 2.6.0 numbered physical monitors: Dell = 1 (was primary, now reported under another ID), secondary = 2,
+  // the primary's new ID = 3. After migration, rules for the gone Dell land on the primary.
+  std::map<int, int> oldToRole{{2, 2}, {3, 1}};
+  CHECK(tt::pins::MigrateMask(0x3, oldToRole) == 0x3);  // Dell + secondary -> primary + secondary
+  CHECK(tt::pins::MigrateMask(0x6, oldToRole) == 0x3);  // secondary + new primary ID
+  CHECK(tt::pins::MigrateMask(0x2, oldToRole) == 0x2);  // secondary only stays secondary only
+  CHECK(tt::pins::MigrateMask(0x1, oldToRole) == 0x1);  // gone monitor -> primary
+}
+
 int main() {
   TestLayout();
   TestShowAllAndRestore();
@@ -258,6 +273,7 @@ int main() {
   TestIpcParsing();
   TestInjectionGate();
   TestUpdate();
+  TestPinRoles();
   printf("%d/%d checks passed\n", g_checks - g_failed, g_checks);
   return g_failed ? 1 : 0;
 }
