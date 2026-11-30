@@ -10,18 +10,16 @@
   <data name="NavSettings.Content" xml:space="preserve"><value>Settings</value></data>
   <data name="LayoutTitle.Text" xml:space="preserve"><value>Tray layout</value></data>
   <data name="IdentifyButton.Text" xml:space="preserve"><value>Identify</value></data>
-  <data name="LayoutIntro.Text" xml:space="preserve"><value>Choose which monitors show the system tray. Changes apply immediately; everything below shows what TrayTray reports as actually applied.</value></data>
+  <data name="MapHint.Text" xml:space="preserve"><value>Click a monitor or use the switches below</value></data>
+  <data name="LayoutIntro.Text" xml:space="preserve"><value>Choose which monitors show the system tray. Changes apply immediately.</value></data>
   <data name="MonitorsHeader.Text" xml:space="preserve"><value>Monitors</value></data>
-  <data name="ActualStateHeader.Text" xml:space="preserve"><value>Actual state</value></data>
   <data name="IconsTitle.Text" xml:space="preserve"><value>Icons</value></data>
-  <data name="IconsIntro.Text" xml:space="preserve"><value>Choose which notification area icons are always shown on the taskbar.</value></data>
-  <data name="IconsSharedInfo.Message" xml:space="preserve"><value>Icon visibility is the same on every monitor and stays in sync with Windows Settings (Personalization &gt; Taskbar &gt; Other system tray icons). Hidden icons remain available from the overflow (^) button.</value></data>
+  <data name="IconsIntro.Text" xml:space="preserve"><value>Choose which notification area icons stay visible on the taskbar. Visibility is shared across all monitors and stays in sync with Windows Settings; hidden icons remain in the overflow (^) menu.</value></data>
   <data name="IconsFilter.PlaceholderText" xml:space="preserve"><value>Filter by name or path</value></data>
   <data name="IconsEmpty.Text" xml:space="preserve"><value>No icons reported yet.</value></data>
   <data name="SettingsTitle.Text" xml:space="preserve"><value>Settings</value></data>
-  <data name="EnhancementHeader.Text" xml:space="preserve"><value>Enhancement</value></data>
   <data name="GeneralHeader.Text" xml:space="preserve"><value>General</value></data>
-  <data name="LimitationsHeader.Text" xml:space="preserve"><value>Known limitations</value></data>
+  <data name="AdvancedHeader.Text" xml:space="preserve"><value>Troubleshooting &amp; advanced</value></data>
   <data name="AboutHeader.Text" xml:space="preserve"><value>About</value></data>
   <data name="AppTitle" xml:space="preserve"><value>TrayTray Settings</value></data>
   <data name="StartController" xml:space="preserve"><value>Start TrayTray</value></data>
@@ -34,41 +32,39 @@
   <data name="StartControllerFailed" xml:space="preserve"><value>Could not start TrayTray</value></data>
   <data name="On" xml:space="preserve"><value>On</value></data>
   <data name="Off" xml:space="preserve"><value>Off</value></data>
-  <data name="Breaker_Title" xml:space="preserve"><value>Enhancement stopped for safety</value></data>
-  <data name="Breaker_Message" xml:space="preserve"><value>Explorer restarted repeatedly after TrayTray was applied, so TrayTray switched back to the native Windows layout. TrayTray keeps running; choose Resume to retry.</value></data>
-  <data name="Emergency_Title" xml:space="preserve"><value>Native layout restored</value></data>
-  <data name="Emergency_Message" xml:space="preserve"><value>An emergency restore (Ctrl+Alt+Shift+F12 or "traytray.exe --restore") switched back to the native Windows layout. TrayTray keeps running; choose Resume to apply your layout again.</value></data>
+  <data name="Breaker_Title" xml:space="preserve"><value>Paused automatically for safety</value></data>
+  <data name="Breaker_Message" xml:space="preserve"><value>Explorer restarted repeatedly after TrayTray started, so TrayTray switched back to the default Windows taskbar. Choose Resume to try again.</value></data>
+  <data name="Emergency_Title" xml:space="preserve"><value>Taskbar reset to Windows default</value></data>
+  <data name="Emergency_Message" xml:space="preserve"><value>An emergency reset (Ctrl+Alt+Shift+F12 or "traytray.exe --restore") switched back to the default Windows taskbar. Choose Resume to apply your layout again.</value></data>
   <data name="Resume" xml:space="preserve"><value>Resume</value></data>
   <data name="Paused_Title" xml:space="preserve"><value>TrayTray is paused</value></data>
-  <data name="Paused_Message" xml:space="preserve"><value>Windows' native layout is in use. Your configuration is kept.</value></data>
+  <data name="Paused_Message" xml:space="preserve"><value>The default Windows taskbar is active. Your configuration is kept.</value></data>
   <data name="PrimaryKept_Title" xml:space="preserve"><value>The primary monitor's tray is still shown</value></data>
   <data name="PrimaryKept_Message" xml:space="preserve"><value>No other monitor currently shows a working tray, so TrayTray keeps the primary tray to make sure one tray is always available.</value></data>
-  <data name="ShellRefused_Title" xml:space="preserve"><value>{0}: enhancement not applied</value></data>
+  <data name="ShellRefused_Title" xml:space="preserve"><value>{0}: not active</value></data>
   <data name="ShellDegraded_Title" xml:space="preserve"><value>{0}: running with limited features</value></data>
-  <data name="ShellRefused_Message" xml:space="preserve"><value>This Windows version is not supported yet; the native layout is used.</value></data>
+  <data name="ShellRefused_Message" xml:space="preserve"><value>This Windows version is not supported yet; the default taskbar is used.</value></data>
   <data name="ShellDegraded_Message" xml:space="preserve"><value>Some features are unavailable on this Windows version.</value></data>
   <data name="PrimaryMonitor" xml:space="preserve"><value>Primary</value></data>
   <data name="NotConnected" xml:space="preserve"><value>Not connected</value></data>
   <data name="MonitorN" xml:space="preserve"><value>Monitor {0}</value></data>
-  <data name="Forget" xml:space="preserve"><value>Forget</value></data>
-  <data name="Forget_Tip" xml:space="preserve"><value>Remove this monitor from the tray layout</value></data>
-  <data name="HidePrimaryTray" xml:space="preserve"><value>Hide native tray</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Remove_Tip" xml:space="preserve"><value>Remove this disconnected monitor from the tray layout</value></data>
   <data name="ShowTrayOn" xml:space="preserve"><value>Show tray on monitor {0}</value></data>
   <data name="ShowTray" xml:space="preserve"><value>Show tray</value></data>
-  <data name="HidePrimary_Note" xml:space="preserve"><value>The primary monitor's tray is hidden only while at least one other monitor shows a working tray.</value></data>
-  <data name="Status_DisconnectedConfigured" xml:space="preserve"><value>Its tray comes back automatically when it reconnects.</value></data>
-  <data name="Status_Disconnected" xml:space="preserve"><value>Not part of the tray layout.</value></data>
-  <data name="Status_PrimaryHidden" xml:space="preserve"><value>Native tray hidden</value></data>
-  <data name="Status_PrimaryKept" xml:space="preserve"><value>Native tray kept: no other usable tray</value></data>
-  <data name="Status_PrimaryShown" xml:space="preserve"><value>Native tray shown</value></data>
+  <data name="HidePrimary_Note" xml:space="preserve"><value>At least one monitor always keeps a system tray. If no other monitor shows a tray, the primary monitor keeps it.</value></data>
+  <data name="Status_DisconnectedConfigured" xml:space="preserve"><value>Tray will appear automatically when reconnected</value></data>
+  <data name="Status_Disconnected" xml:space="preserve"><value>No tray configured</value></data>
+  <data name="Status_PrimaryHidden" xml:space="preserve"><value>Tray hidden</value></data>
+  <data name="Status_PrimaryKept" xml:space="preserve"><value>Tray kept: at least one monitor must show a tray</value></data>
+  <data name="Status_PrimaryShown" xml:space="preserve"><value>Tray shown</value></data>
   <data name="Status_TrayShown" xml:space="preserve"><value>Tray shown</value></data>
-  <data name="Status_SelectedNotShown" xml:space="preserve"><value>Selected, but the tray is not shown (see Actual state)</value></data>
-  <data name="Status_SelectedPaused" xml:space="preserve"><value>Selected (TrayTray is paused)</value></data>
+  <data name="Status_SelectedNotShown" xml:space="preserve"><value>Selected, but tray is not active (see Runtime status below)</value></data>
+  <data name="Status_SelectedPaused" xml:space="preserve"><value>Selected (paused)</value></data>
   <data name="Status_NoTray" xml:space="preserve"><value>No tray</value></data>
-  <data name="Summary_Paused" xml:space="preserve"><value>Paused: Windows shows its native tray on the primary monitor only.</value></data>
-  <data name="Summary" xml:space="preserve"><value>A tray is shown on {0} monitor(s). {1}</value></data>
-  <data name="Summary_PrimaryHidden" xml:space="preserve"><value>The primary monitor's native tray is hidden.</value></data>
-  <data name="Summary_PrimaryShown" xml:space="preserve"><value>The primary monitor's native tray is shown.</value></data>
+  <data name="RuntimeStatus" xml:space="preserve"><value>Runtime status</value></data>
+  <data name="Summary_Paused" xml:space="preserve"><value>Paused · Only the primary monitor shows the Windows tray</value></data>
+  <data name="Summary_Active" xml:space="preserve"><value>Runtime status · Tray shown on {0} monitor(s)</value></data>
   <data name="Shell_ok" xml:space="preserve"><value>working</value></data>
   <data name="Shell_degraded" xml:space="preserve"><value>limited</value></data>
   <data name="Shell_refused" xml:space="preserve"><value>not applied</value></data>
@@ -83,29 +79,26 @@
   <data name="Feature_quickSettings" xml:space="preserve"><value>Quick Settings on acting monitor</value></data>
   <data name="Feature_winA" xml:space="preserve"><value>Win+A follows cursor</value></data>
   <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>pinned apps on every taskbar</value></data>
-  <data name="Count_Total" xml:space="preserve"><value>Icons</value></data>
-  <data name="Count_Promoted" xml:space="preserve"><value>Always shown</value></data>
-  <data name="Count_Hidden" xml:space="preserve"><value>Hidden</value></data>
-  <data name="Count_Unmanaged" xml:space="preserve"><value>Not manageable</value></data>
-  <data name="ShowAll_Title" xml:space="preserve"><value>Show all icons, including ones added in the future</value></data>
-  <data name="ShowAll_Description" xml:space="preserve"><value>Icons that are hidden by default, and any app icon that appears later, are shown on the taskbar. Icons you hid on purpose stay hidden.</value></data>
-  <data name="RestorePrefs_Button" xml:space="preserve"><value>Restore</value></data>
-  <data name="RestorePrefs_Title" xml:space="preserve"><value>Restore Windows icon preferences</value></data>
-  <data name="RestorePrefs_Description" xml:space="preserve"><value>Hides again the icons that "Show all" made visible. Icons you changed yourself since then are kept as they are.</value></data>
-  <data name="IconsListHeader" xml:space="preserve"><value>Notification area icons ({0})</value></data>
+  <data name="ShowAll_Title" xml:space="preserve"><value>Show all app icons automatically</value></data>
+  <data name="ShowAll_Description" xml:space="preserve"><value>Automatically show icons hidden by default and new app icons. Turning this off hides them again, while keeping icons you changed manually.</value></data>
+  <data name="IconsListSummary" xml:space="preserve"><value>App icons ({0} · {1} always shown)</value></data>
+  <data name="IconsFilterSummary" xml:space="preserve"><value>Matching app icons ({0} of {1})</value></data>
+  <data name="SystemIconsHeader" xml:space="preserve"><value>System icons controlled by Windows ({0})</value></data>
+  <data name="OpenWindowsTaskbarSettings" xml:space="preserve"><value>Open Windows taskbar settings</value></data>
   <data name="UnnamedIcon" xml:space="preserve"><value>Unnamed icon</value></data>
-  <data name="Unmanageable" xml:space="preserve"><value>Can't be managed here</value></data>
   <data name="State_Unmanaged" xml:space="preserve"><value>Controlled by Windows</value></data>
   <data name="State_promoted" xml:space="preserve"><value>Always shown</value></data>
   <data name="State_hidden" xml:space="preserve"><value>Hidden</value></data>
   <data name="State_undecided" xml:space="preserve"><value>Hidden (default)</value></data>
   <data name="AlwaysShowX" xml:space="preserve"><value>Always show {0}</value></data>
   <data name="AlwaysShow_Tip" xml:space="preserve"><value>Always show on the taskbar of every monitor that has a tray</value></data>
-  <data name="Enabled_Title" xml:space="preserve"><value>TrayTray enhancement</value></data>
-  <data name="Enabled_Description" xml:space="preserve"><value>Off pauses TrayTray and returns to Windows' native layout. Your configuration is kept.</value></data>
-  <data name="RestoreNative_Button" xml:space="preserve"><value>Restore native layout</value></data>
-  <data name="RestoreNative_Title" xml:space="preserve"><value>Restore native layout</value></data>
-  <data name="RestoreNative_Description" xml:space="preserve"><value>Immediately removes all TrayTray changes from the taskbar (same as Ctrl+Alt+Shift+F12). TrayTray keeps running; turn the enhancement back on to resume. Icon preferences are not changed.</value></data>
+  <data name="Enabled_Title" xml:space="preserve"><value>Enable multi-monitor tray</value></data>
+  <data name="Enabled_Description" xml:space="preserve"><value>Show the system tray and taskbar features on your chosen monitors. Turn off to pause TrayTray and use the default Windows taskbar; your configuration is kept.</value></data>
+  <data name="TroubleshootingExpander" xml:space="preserve"><value>Taskbar reset &amp; symbol files</value></data>
+  <data name="LimitationsExpander" xml:space="preserve"><value>Known Windows limitations</value></data>
+  <data name="RestoreNative_Button" xml:space="preserve"><value>Reset now</value></data>
+  <data name="RestoreNative_Title" xml:space="preserve"><value>Reset taskbar</value></data>
+  <data name="RestoreNative_Description" xml:space="preserve"><value>If the taskbar misbehaves, unload TrayTray components and restart Explorer if needed (same as Ctrl+Alt+Shift+F12). Your layout and icon preferences are kept.</value></data>
   <data name="Autostart_Title" xml:space="preserve"><value>Start with Windows</value></data>
   <data name="Autostart_Description" xml:space="preserve"><value>Start TrayTray when you sign in.</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A opens Quick Settings on the monitor under the cursor</value></data>
@@ -119,10 +112,9 @@
   <data name="Limit_PerMonitorIcons" xml:space="preserve"><value>Icon visibility is shared by all monitors; per-monitor icon rules are not supported.</value></data>
   <data name="Limit_SystemIcons" xml:space="preserve"><value>System icons (such as network, volume and battery) are controlled by Windows Settings and are listed as not manageable.</value></data>
   <data name="Limit_Updates" xml:space="preserve"><value>After an incompatible Windows update, TrayTray switches back to the native layout until it is compatible again.</value></data>
-  <data name="About_Version" xml:space="preserve"><value>TrayTray Settings {0}</value></data>
-  <data name="About_License" xml:space="preserve"><value>Open source under the MIT License.</value></data>
-  <data name="About_ThirdParty" xml:space="preserve"><value>Third-party components: Microsoft Detours (MIT), taskbar-multi-tray (MIT), Windows App SDK (MIT), .NET (MIT).</value></data>
-  <data name="About_Emergency" xml:space="preserve"><value>If the taskbar ever misbehaves, press Ctrl+Alt+Shift+F12, run "traytray.exe --restore", or restart Explorer.</value></data>
+  <data name="About_AppVersion" xml:space="preserve"><value>TrayTray {0}</value></data>
+  <data name="About_ControllerDiff" xml:space="preserve"><value>Background service: {0}</value></data>
+  <data name="About_License" xml:space="preserve"><value>Open source under the MIT License · Third-party components: Microsoft Detours, taskbar-multi-tray, Windows App SDK, .NET (all MIT).</value></data>
   <data name="Update_Check" xml:space="preserve"><value>Check for updates</value></data>
   <data name="Update_Install" xml:space="preserve"><value>Update to {0}</value></data>
   <data name="Update_ReleaseNotes" xml:space="preserve"><value>Release notes</value></data>

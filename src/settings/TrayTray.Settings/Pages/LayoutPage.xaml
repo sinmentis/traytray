@@ -4,34 +4,47 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Spacing="4">
-        <Grid Margin="0,0,0,8">
-            <TextBlock x:Uid="LayoutTitle" Text="Tray layout" Style="{StaticResource TitleTextBlockStyle}" />
-            <Button x:Name="IdentifyButton" HorizontalAlignment="Right" Click="Identify_Click">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE7B3;" FontSize="16" />
-                    <TextBlock x:Uid="IdentifyButton" Text="Identify" />
-                </StackPanel>
-            </Button>
-        </Grid>
+        <TextBlock x:Uid="LayoutTitle" Text="Tray layout" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,4" />
         <TextBlock x:Uid="LayoutIntro" Style="{StaticResource DescriptionStyle}"
                    Text="Choose which monitors show the system tray. Changes apply immediately." />
 
         <StackPanel x:Name="StatusBars" Spacing="4" Margin="0,8,0,0" />
 
         <Border Style="{StaticResource CardStyle}" Margin="0,8,0,0" Padding="16">
-            <Canvas x:Name="Map" Height="260" SizeChanged="Map_SizeChanged" />
+            <StackPanel Spacing="10">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Uid="MapHint" Style="{StaticResource DescriptionStyle}" VerticalAlignment="Center"
+                               Text="Click a monitor or use the switches below" />
+                    <Button x:Name="IdentifyButton" Grid.Column="1" Click="Identify_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE7B3;" FontSize="15" />
+                            <TextBlock x:Uid="IdentifyButton" Text="Identify" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Canvas x:Name="Map" Height="230" SizeChanged="Map_SizeChanged" />
+            </StackPanel>
         </Border>
 
         <TextBlock x:Uid="MonitorsHeader" Text="Monitors" Style="{StaticResource SectionHeaderStyle}" />
         <StackPanel x:Name="MonitorList" Spacing="4" />
 
-        <TextBlock x:Uid="ActualStateHeader" Text="Actual state" Style="{StaticResource SectionHeaderStyle}" />
-        <Border Style="{StaticResource CardStyle}">
+        <Expander x:Name="StateExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  CornerRadius="8" Margin="0,12,0,0">
+            <Expander.Header>
+                <StackPanel Orientation="Horizontal" Spacing="12" Padding="0,4,0,4">
+                    <FontIcon x:Name="StateGlyph" FontSize="15" VerticalAlignment="Center" />
+                    <TextBlock x:Name="SummaryText" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander.Header>
             <StackPanel Spacing="8">
-                <TextBlock x:Name="SummaryText" TextWrapping="Wrap" />
                 <StackPanel x:Name="ShellList" Spacing="6" />
                 <StackPanel x:Name="NotesList" Spacing="2" />
             </StackPanel>
-        </Border>
+        </Expander>
     </StackPanel>
 </UserControl>

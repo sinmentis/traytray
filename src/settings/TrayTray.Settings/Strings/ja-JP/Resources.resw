@@ -10,18 +10,16 @@
   <data name="NavSettings.Content" xml:space="preserve"><value>設定</value></data>
   <data name="LayoutTitle.Text" xml:space="preserve"><value>トレイの配置</value></data>
   <data name="IdentifyButton.Text" xml:space="preserve"><value>識別</value></data>
-  <data name="LayoutIntro.Text" xml:space="preserve"><value>システムトレイを表示するモニターを選択します。変更は即座に適用され、以下には実際に適用された状態が表示されます。</value></data>
+  <data name="MapHint.Text" xml:space="preserve"><value>モニターをクリックするか下のスイッチで切り替え</value></data>
+  <data name="LayoutIntro.Text" xml:space="preserve"><value>システムトレイを表示するモニターを選択します。変更は即座に適用されます。</value></data>
   <data name="MonitorsHeader.Text" xml:space="preserve"><value>モニター</value></data>
-  <data name="ActualStateHeader.Text" xml:space="preserve"><value>現在の状態</value></data>
   <data name="IconsTitle.Text" xml:space="preserve"><value>アイコン</value></data>
-  <data name="IconsIntro.Text" xml:space="preserve"><value>タスクバーに常に表示する通知領域アイコンを選択します。</value></data>
-  <data name="IconsSharedInfo.Message" xml:space="preserve"><value>アイコンの表示設定はすべてのモニターで共通で、Windows の設定（個人用設定 &gt; タスクバー &gt; その他のシステム トレイ アイコン）と双方向同期されます。非表示のアイコンはオーバーフロー（^）ボタンから引き続きアクセスできます。</value></data>
+  <data name="IconsIntro.Text" xml:space="preserve"><value>タスクバーに常に表示する通知領域アイコンを選択します。表示設定は全モニター共通で Windows の設定と同期され、非表示のアイコンはオーバーフロー（^）に残ります。</value></data>
   <data name="IconsFilter.PlaceholderText" xml:space="preserve"><value>名前またはパスで絞り込み</value></data>
   <data name="IconsEmpty.Text" xml:space="preserve"><value>まだアイコンが検出されていません。</value></data>
   <data name="SettingsTitle.Text" xml:space="preserve"><value>設定</value></data>
-  <data name="EnhancementHeader.Text" xml:space="preserve"><value>拡張機能</value></data>
   <data name="GeneralHeader.Text" xml:space="preserve"><value>一般</value></data>
-  <data name="LimitationsHeader.Text" xml:space="preserve"><value>既知の制限</value></data>
+  <data name="AdvancedHeader.Text" xml:space="preserve"><value>詳細とトラブルシューティング</value></data>
   <data name="AboutHeader.Text" xml:space="preserve"><value>このアプリについて</value></data>
   <data name="AppTitle" xml:space="preserve"><value>TrayTray 設定</value></data>
   <data name="StartController" xml:space="preserve"><value>TrayTray を起動</value></data>
@@ -34,41 +32,39 @@
   <data name="StartControllerFailed" xml:space="preserve"><value>TrayTray を起動できませんでした</value></data>
   <data name="On" xml:space="preserve"><value>オン</value></data>
   <data name="Off" xml:space="preserve"><value>オフ</value></data>
-  <data name="Breaker_Title" xml:space="preserve"><value>安全のため拡張機能を停止しました</value></data>
-  <data name="Breaker_Message" xml:space="preserve"><value>TrayTray の適用後にエクスプローラーが繰り返し再起動されたため、Windows 標準の配置に戻しました。TrayTray は引き続き動作しています。再試行するには「再開」を選択してください。</value></data>
-  <data name="Emergency_Title" xml:space="preserve"><value>標準の配置を復元しました</value></data>
-  <data name="Emergency_Message" xml:space="preserve"><value>緊急復元（Ctrl+Alt+Shift+F12 または "traytray.exe --restore"）により Windows 標準の配置に戻りました。TrayTray は引き続き動作しています。配置を再適用するには「再開」を選択してください。</value></data>
+  <data name="Breaker_Title" xml:space="preserve"><value>安全のため自動停止しました</value></data>
+  <data name="Breaker_Message" xml:space="preserve"><value>適用後にエクスプローラーが繰り返し再起動されたため、Windows 標準のタスクバーに戻しました。再試行するには「再開」を選択してください。</value></data>
+  <data name="Emergency_Title" xml:space="preserve"><value>Windows 標準のタスクバーに戻しました</value></data>
+  <data name="Emergency_Message" xml:space="preserve"><value>緊急リセット（Ctrl+Alt+Shift+F12 または "traytray.exe --restore"）により Windows 標準のタスクバーに戻りました。配置を再適用するには「再開」を選択してください。</value></data>
   <data name="Resume" xml:space="preserve"><value>再開</value></data>
   <data name="Paused_Title" xml:space="preserve"><value>TrayTray は一時停止中です</value></data>
-  <data name="Paused_Message" xml:space="preserve"><value>Windows 標準の配置を使用しています。設定は保持されています。</value></data>
+  <data name="Paused_Message" xml:space="preserve"><value>Windows 標準のタスクバーが有効です。設定は保持されています。</value></data>
   <data name="PrimaryKept_Title" xml:space="preserve"><value>メインモニターのトレイは引き続き表示されます</value></data>
   <data name="PrimaryKept_Message" xml:space="preserve"><value>現在、他に利用可能なトレイを表示しているモニターがないため、常に 1 つのトレイが使えるようメインモニターのトレイを維持しています。</value></data>
-  <data name="ShellRefused_Title" xml:space="preserve"><value>{0}：拡張機能は未適用</value></data>
+  <data name="ShellRefused_Title" xml:space="preserve"><value>{0}：未適用</value></data>
   <data name="ShellDegraded_Title" xml:space="preserve"><value>{0}：一部機能で動作中</value></data>
-  <data name="ShellRefused_Message" xml:space="preserve"><value>この Windows バージョンはまだサポートされていないため、標準の配置を使用しています。</value></data>
+  <data name="ShellRefused_Message" xml:space="preserve"><value>この Windows バージョンはまだサポートされていないため、標準のタスクバーを使用しています。</value></data>
   <data name="ShellDegraded_Message" xml:space="preserve"><value>この Windows バージョンでは一部の機能を利用できません。</value></data>
   <data name="PrimaryMonitor" xml:space="preserve"><value>メイン</value></data>
   <data name="NotConnected" xml:space="preserve"><value>未接続</value></data>
   <data name="MonitorN" xml:space="preserve"><value>モニター {0}</value></data>
-  <data name="Forget" xml:space="preserve"><value>削除</value></data>
-  <data name="Forget_Tip" xml:space="preserve"><value>このモニターをトレイの配置から削除します</value></data>
-  <data name="HidePrimaryTray" xml:space="preserve"><value>標準トレイを隠す</value></data>
+  <data name="Remove" xml:space="preserve"><value>削除</value></data>
+  <data name="Remove_Tip" xml:space="preserve"><value>この未接続モニターをトレイの配置から削除します</value></data>
   <data name="ShowTrayOn" xml:space="preserve"><value>モニター {0} にトレイを表示</value></data>
   <data name="ShowTray" xml:space="preserve"><value>トレイを表示</value></data>
-  <data name="HidePrimary_Note" xml:space="preserve"><value>メインモニターのトレイは、他のモニターに利用可能なトレイが 1 つ以上表示されている間だけ非表示になります。</value></data>
-  <data name="Status_DisconnectedConfigured" xml:space="preserve"><value>再接続するとトレイが自動的に復元されます。</value></data>
-  <data name="Status_Disconnected" xml:space="preserve"><value>トレイの配置に含まれていません。</value></data>
-  <data name="Status_PrimaryHidden" xml:space="preserve"><value>標準トレイ非表示</value></data>
-  <data name="Status_PrimaryKept" xml:space="preserve"><value>標準トレイを維持：他に利用可能なトレイがありません</value></data>
-  <data name="Status_PrimaryShown" xml:space="preserve"><value>標準トレイ表示中</value></data>
+  <data name="HidePrimary_Note" xml:space="preserve"><value>常に少なくとも 1 つのトレイが維持されます。他のモニターにトレイがない場合、メインモニターに表示されます。</value></data>
+  <data name="Status_DisconnectedConfigured" xml:space="preserve"><value>再接続するとトレイが自動的に表示されます</value></data>
+  <data name="Status_Disconnected" xml:space="preserve"><value>トレイなし</value></data>
+  <data name="Status_PrimaryHidden" xml:space="preserve"><value>トレイ非表示</value></data>
+  <data name="Status_PrimaryKept" xml:space="preserve"><value>トレイを維持：少なくとも 1 つのトレイが必要です</value></data>
+  <data name="Status_PrimaryShown" xml:space="preserve"><value>トレイ表示中</value></data>
   <data name="Status_TrayShown" xml:space="preserve"><value>トレイ表示中</value></data>
-  <data name="Status_SelectedNotShown" xml:space="preserve"><value>選択済みですがトレイは表示されていません（「現在の状態」を参照）</value></data>
-  <data name="Status_SelectedPaused" xml:space="preserve"><value>選択済み（TrayTray 一時停止中）</value></data>
+  <data name="Status_SelectedNotShown" xml:space="preserve"><value>選択済みですが未適用です（下の動作状態を参照）</value></data>
+  <data name="Status_SelectedPaused" xml:space="preserve"><value>選択済み（一時停止中）</value></data>
   <data name="Status_NoTray" xml:space="preserve"><value>トレイなし</value></data>
-  <data name="Summary_Paused" xml:space="preserve"><value>一時停止中：Windows はメインモニターのみに標準トレイを表示しています。</value></data>
-  <data name="Summary" xml:space="preserve"><value>{0} 台のモニターにトレイが表示されています。{1}</value></data>
-  <data name="Summary_PrimaryHidden" xml:space="preserve"><value>メインモニターの標準トレイは非表示です。</value></data>
-  <data name="Summary_PrimaryShown" xml:space="preserve"><value>メインモニターの標準トレイが表示されています。</value></data>
+  <data name="RuntimeStatus" xml:space="preserve"><value>動作状態</value></data>
+  <data name="Summary_Paused" xml:space="preserve"><value>一時停止中 · メインモニターのみにトレイを表示</value></data>
+  <data name="Summary_Active" xml:space="preserve"><value>動作状態 · {0} 台のモニターにトレイを表示中</value></data>
   <data name="Shell_ok" xml:space="preserve"><value>正常</value></data>
   <data name="Shell_degraded" xml:space="preserve"><value>制限あり</value></data>
   <data name="Shell_refused" xml:space="preserve"><value>未適用</value></data>
@@ -83,29 +79,26 @@
   <data name="Feature_quickSettings" xml:space="preserve"><value>操作モニターでクイック設定を表示</value></data>
   <data name="Feature_winA" xml:space="preserve"><value>Win+A がカーソルに追従</value></data>
   <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>全タスクバーにピン留めアプリ</value></data>
-  <data name="Count_Total" xml:space="preserve"><value>アイコン数</value></data>
-  <data name="Count_Promoted" xml:space="preserve"><value>常に表示</value></data>
-  <data name="Count_Hidden" xml:space="preserve"><value>非表示</value></data>
-  <data name="Count_Unmanaged" xml:space="preserve"><value>管理不可</value></data>
-  <data name="ShowAll_Title" xml:space="preserve"><value>すべてのアイコンを表示（今後追加されるものも含む）</value></data>
-  <data name="ShowAll_Description" xml:space="preserve"><value>既定で非表示のアイコンや今後追加されるアプリアイコンもタスクバーに表示します。手動で非表示にしたアイコンはそのまま維持されます。</value></data>
-  <data name="RestorePrefs_Button" xml:space="preserve"><value>元に戻す</value></data>
-  <data name="RestorePrefs_Title" xml:space="preserve"><value>Windows のアイコン設定を元に戻す</value></data>
-  <data name="RestorePrefs_Description" xml:space="preserve"><value>「すべて表示」によって表示されたアイコンを再び非表示にします。その後自分で変更したアイコンはそのまま残ります。</value></data>
-  <data name="IconsListHeader" xml:space="preserve"><value>通知領域アイコン（{0}）</value></data>
+  <data name="ShowAll_Title" xml:space="preserve"><value>すべてのアプリアイコンを自動表示（新規追加分を含む）</value></data>
+  <data name="ShowAll_Description" xml:space="preserve"><value>既定で非表示のアイコンや今後追加されるアイコンを自動表示します。オフにすると元に戻りますが、手動で変更したアイコンは維持されます。</value></data>
+  <data name="IconsListSummary" xml:space="preserve"><value>アプリアイコン（{0} · 常時表示 {1}）</value></data>
+  <data name="IconsFilterSummary" xml:space="preserve"><value>一致するアイコン（{0} / {1}）</value></data>
+  <data name="SystemIconsHeader" xml:space="preserve"><value>Windows が管理するシステムアイコン（{0}）</value></data>
+  <data name="OpenWindowsTaskbarSettings" xml:space="preserve"><value>Windows のタスクバー設定を開く</value></data>
   <data name="UnnamedIcon" xml:space="preserve"><value>名称未設定のアイコン</value></data>
-  <data name="Unmanageable" xml:space="preserve"><value>ここでは管理できません</value></data>
   <data name="State_Unmanaged" xml:space="preserve"><value>Windows が管理</value></data>
   <data name="State_promoted" xml:space="preserve"><value>常に表示</value></data>
   <data name="State_hidden" xml:space="preserve"><value>非表示</value></data>
   <data name="State_undecided" xml:space="preserve"><value>非表示（既定）</value></data>
   <data name="AlwaysShowX" xml:space="preserve"><value>{0} を常に表示</value></data>
   <data name="AlwaysShow_Tip" xml:space="preserve"><value>トレイがあるすべてのモニターのタスクバーに常に表示します</value></data>
-  <data name="Enabled_Title" xml:space="preserve"><value>TrayTray 拡張機能</value></data>
-  <data name="Enabled_Description" xml:space="preserve"><value>オフにすると TrayTray を一時停止し、Windows 標準の配置に戻ります。設定は保持されます。</value></data>
-  <data name="RestoreNative_Button" xml:space="preserve"><value>標準の配置を復元</value></data>
-  <data name="RestoreNative_Title" xml:space="preserve"><value>標準の配置を復元</value></data>
-  <data name="RestoreNative_Description" xml:space="preserve"><value>タスクバーへの TrayTray の変更をすべて即座に取り消します（Ctrl+Alt+Shift+F12 と同じ）。TrayTray は実行を維持し、拡張機能を再びオンにすると再開します。アイコン設定は変更されません。</value></data>
+  <data name="Enabled_Title" xml:space="preserve"><value>マルチモニタートレイを有効にする</value></data>
+  <data name="Enabled_Description" xml:space="preserve"><value>選択したモニターでシステムトレイとタスクバー機能を有効にします。オフにすると一時停止して Windows 標準のタスクバーに戻り、設定は保持されます。</value></data>
+  <data name="TroubleshootingExpander" xml:space="preserve"><value>タスクバーのリセットとシンボル</value></data>
+  <data name="LimitationsExpander" xml:space="preserve"><value>既知の制限</value></data>
+  <data name="RestoreNative_Button" xml:space="preserve"><value>今すぐリセット</value></data>
+  <data name="RestoreNative_Title" xml:space="preserve"><value>タスクバーをリセット</value></data>
+  <data name="RestoreNative_Description" xml:space="preserve"><value>タスクバーの表示に問題がある場合、コンポーネントを解除し必要に応じてエクスプローラーを再起動します（Ctrl+Alt+Shift+F12 と同じ）。設定は保持されます。</value></data>
   <data name="Autostart_Title" xml:space="preserve"><value>Windows 起動時に開始</value></data>
   <data name="Autostart_Description" xml:space="preserve"><value>サインイン時に TrayTray を自動起動します。</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A でカーソルがあるモニターにクイック設定を開く</value></data>
@@ -119,10 +112,9 @@
   <data name="Limit_PerMonitorIcons" xml:space="preserve"><value>アイコンの表示設定は全モニター共通です。モニター別のアイコン規則には対応していません。</value></data>
   <data name="Limit_SystemIcons" xml:space="preserve"><value>システムアイコン（ネットワーク、音量、バッテリーなど）は Windows の設定で管理されるため、管理不可として表示されます。</value></data>
   <data name="Limit_Updates" xml:space="preserve"><value>非互換の Windows Update 後は、再対応するまで標準の配置に戻ります。</value></data>
-  <data name="About_Version" xml:space="preserve"><value>TrayTray 設定 {0}</value></data>
-  <data name="About_License" xml:space="preserve"><value>MIT ライセンスの下でオープンソース公開されています。</value></data>
-  <data name="About_ThirdParty" xml:space="preserve"><value>サードパーティ製コンポーネント：Microsoft Detours（MIT）、taskbar-multi-tray（MIT）、Windows App SDK（MIT）、.NET（MIT）。</value></data>
-  <data name="About_Emergency" xml:space="preserve"><value>タスクバーの動作がおかしい場合は、Ctrl+Alt+Shift+F12 を押すか、"traytray.exe --restore" を実行するか、エクスプローラーを再起動してください。</value></data>
+  <data name="About_AppVersion" xml:space="preserve"><value>TrayTray {0}</value></data>
+  <data name="About_ControllerDiff" xml:space="preserve"><value>バックグラウンド サービス：{0}</value></data>
+  <data name="About_License" xml:space="preserve"><value>MIT ライセンスのオープンソース · サードパーティ：Microsoft Detours、taskbar-multi-tray、Windows App SDK、.NET（すべて MIT）。</value></data>
   <data name="Update_Check" xml:space="preserve"><value>更新を確認</value></data>
   <data name="Update_Install" xml:space="preserve"><value>{0} に更新</value></data>
   <data name="Update_ReleaseNotes" xml:space="preserve"><value>リリース ノート</value></data>

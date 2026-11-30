@@ -10,18 +10,16 @@
   <data name="NavSettings.Content" xml:space="preserve"><value>Configuración</value></data>
   <data name="LayoutTitle.Text" xml:space="preserve"><value>Diseño de la bandeja</value></data>
   <data name="IdentifyButton.Text" xml:space="preserve"><value>Identificar</value></data>
-  <data name="LayoutIntro.Text" xml:space="preserve"><value>Elige en qué monitores se muestra la bandeja del sistema. Los cambios se aplican de inmediato; abajo se muestra el estado real aplicado.</value></data>
+  <data name="MapHint.Text" xml:space="preserve"><value>Haz clic en un monitor o usa los interruptores de abajo</value></data>
+  <data name="LayoutIntro.Text" xml:space="preserve"><value>Elige en qué monitores se muestra la bandeja del sistema. Los cambios se aplican de inmediato.</value></data>
   <data name="MonitorsHeader.Text" xml:space="preserve"><value>Monitores</value></data>
-  <data name="ActualStateHeader.Text" xml:space="preserve"><value>Estado actual</value></data>
   <data name="IconsTitle.Text" xml:space="preserve"><value>Iconos</value></data>
-  <data name="IconsIntro.Text" xml:space="preserve"><value>Elige qué iconos del área de notificación se muestran siempre en la barra de tareas.</value></data>
-  <data name="IconsSharedInfo.Message" xml:space="preserve"><value>La visibilidad de iconos es la misma en todos los monitores y se sincroniza con Configuración de Windows (Personalización &gt; Barra de tareas &gt; Otros iconos de la bandeja del sistema). Los iconos ocultos siguen accesibles desde el botón de desbordamiento (^).</value></data>
+  <data name="IconsIntro.Text" xml:space="preserve"><value>Elige qué iconos del área de notificación permanecen visibles en la barra de tareas. La configuración se comparte en todos los monitores y se sincroniza con Windows; los iconos ocultos siguen en el menú (^).</value></data>
   <data name="IconsFilter.PlaceholderText" xml:space="preserve"><value>Filtrar por nombre o ruta</value></data>
   <data name="IconsEmpty.Text" xml:space="preserve"><value>Aún no se han detectado iconos.</value></data>
   <data name="SettingsTitle.Text" xml:space="preserve"><value>Configuración</value></data>
-  <data name="EnhancementHeader.Text" xml:space="preserve"><value>Mejora</value></data>
   <data name="GeneralHeader.Text" xml:space="preserve"><value>General</value></data>
-  <data name="LimitationsHeader.Text" xml:space="preserve"><value>Limitaciones conocidas</value></data>
+  <data name="AdvancedHeader.Text" xml:space="preserve"><value>Opciones avanzadas y solución de problemas</value></data>
   <data name="AboutHeader.Text" xml:space="preserve"><value>Acerca de</value></data>
   <data name="AppTitle" xml:space="preserve"><value>Configuración de TrayTray</value></data>
   <data name="StartController" xml:space="preserve"><value>Iniciar TrayTray</value></data>
@@ -34,41 +32,39 @@
   <data name="StartControllerFailed" xml:space="preserve"><value>No se pudo iniciar TrayTray</value></data>
   <data name="On" xml:space="preserve"><value>Activado</value></data>
   <data name="Off" xml:space="preserve"><value>Desactivado</value></data>
-  <data name="Breaker_Title" xml:space="preserve"><value>Mejora detenida por seguridad</value></data>
-  <data name="Breaker_Message" xml:space="preserve"><value>El Explorador se reinició repetidamente tras aplicar TrayTray, por lo que se restauró el diseño nativo de Windows. TrayTray sigue activo; elige Reanudar para reintentar.</value></data>
-  <data name="Emergency_Title" xml:space="preserve"><value>Diseño nativo restaurado</value></data>
-  <data name="Emergency_Message" xml:space="preserve"><value>Una restauración de emergencia (Ctrl+Alt+Shift+F12 o "traytray.exe --restore") volvió al diseño nativo de Windows. TrayTray sigue activo; elige Reanudar para volver a aplicar tu diseño.</value></data>
+  <data name="Breaker_Title" xml:space="preserve"><value>En pausa automática por seguridad</value></data>
+  <data name="Breaker_Message" xml:space="preserve"><value>El Explorador se reinició repetidamente tras iniciar TrayTray, por lo que se restauró la barra de tareas predeterminada. Elige Reanudar para reintentar.</value></data>
+  <data name="Emergency_Title" xml:space="preserve"><value>Barra de tareas restaurada al estado predeterminado</value></data>
+  <data name="Emergency_Message" xml:space="preserve"><value>Un restablecimiento de emergencia (Ctrl+Alt+Shift+F12 o "traytray.exe --restore") volvió a la barra de tareas predeterminada. Elige Reanudar para volver a aplicar tu diseño.</value></data>
   <data name="Resume" xml:space="preserve"><value>Reanudar</value></data>
   <data name="Paused_Title" xml:space="preserve"><value>TrayTray está en pausa</value></data>
-  <data name="Paused_Message" xml:space="preserve"><value>Se está usando el diseño nativo de Windows. Tu configuración se conserva.</value></data>
+  <data name="Paused_Message" xml:space="preserve"><value>La barra de tareas predeterminada de Windows está activa. Tu configuración se conserva.</value></data>
   <data name="PrimaryKept_Title" xml:space="preserve"><value>La bandeja del monitor principal sigue visible</value></data>
   <data name="PrimaryKept_Message" xml:space="preserve"><value>Ningún otro monitor muestra actualmente una bandeja funcional, por lo que TrayTray mantiene la principal para garantizar al menos una bandeja disponible.</value></data>
-  <data name="ShellRefused_Title" xml:space="preserve"><value>{0}: mejora no aplicada</value></data>
+  <data name="ShellRefused_Title" xml:space="preserve"><value>{0}: no activo</value></data>
   <data name="ShellDegraded_Title" xml:space="preserve"><value>{0}: ejecutándose con funciones limitadas</value></data>
-  <data name="ShellRefused_Message" xml:space="preserve"><value>Esta versión de Windows aún no es compatible; se usa el diseño nativo.</value></data>
+  <data name="ShellRefused_Message" xml:space="preserve"><value>Esta versión de Windows aún no es compatible; se usa la barra de tareas predeterminada.</value></data>
   <data name="ShellDegraded_Message" xml:space="preserve"><value>Algunas funciones no están disponibles en esta versión de Windows.</value></data>
   <data name="PrimaryMonitor" xml:space="preserve"><value>Principal</value></data>
   <data name="NotConnected" xml:space="preserve"><value>Desconectado</value></data>
   <data name="MonitorN" xml:space="preserve"><value>Monitor {0}</value></data>
-  <data name="Forget" xml:space="preserve"><value>Olvidar</value></data>
-  <data name="Forget_Tip" xml:space="preserve"><value>Quitar este monitor del diseño de la bandeja</value></data>
-  <data name="HidePrimaryTray" xml:space="preserve"><value>Ocultar bandeja nativa</value></data>
+  <data name="Remove" xml:space="preserve"><value>Quitar</value></data>
+  <data name="Remove_Tip" xml:space="preserve"><value>Quitar este monitor desconectado del diseño de la bandeja</value></data>
   <data name="ShowTrayOn" xml:space="preserve"><value>Mostrar bandeja en el monitor {0}</value></data>
   <data name="ShowTray" xml:space="preserve"><value>Mostrar bandeja</value></data>
-  <data name="HidePrimary_Note" xml:space="preserve"><value>La bandeja del monitor principal solo se oculta mientras al menos otro monitor muestre una bandeja funcional.</value></data>
-  <data name="Status_DisconnectedConfigured" xml:space="preserve"><value>Su bandeja volverá automáticamente al reconectarse.</value></data>
-  <data name="Status_Disconnected" xml:space="preserve"><value>No forma parte del diseño de la bandeja.</value></data>
-  <data name="Status_PrimaryHidden" xml:space="preserve"><value>Bandeja nativa oculta</value></data>
-  <data name="Status_PrimaryKept" xml:space="preserve"><value>Bandeja nativa conservada: no hay otra bandeja disponible</value></data>
-  <data name="Status_PrimaryShown" xml:space="preserve"><value>Bandeja nativa visible</value></data>
+  <data name="HidePrimary_Note" xml:space="preserve"><value>Siempre se mantiene al menos una bandeja. Si ningún otro monitor muestra una, se mantiene en el principal.</value></data>
+  <data name="Status_DisconnectedConfigured" xml:space="preserve"><value>La bandeja aparecerá automáticamente al reconectarse</value></data>
+  <data name="Status_Disconnected" xml:space="preserve"><value>Sin bandeja configurada</value></data>
+  <data name="Status_PrimaryHidden" xml:space="preserve"><value>Sin bandeja (oculta)</value></data>
+  <data name="Status_PrimaryKept" xml:space="preserve"><value>Bandeja conservada: debe haber al menos una bandeja disponible</value></data>
+  <data name="Status_PrimaryShown" xml:space="preserve"><value>Bandeja visible</value></data>
   <data name="Status_TrayShown" xml:space="preserve"><value>Bandeja visible</value></data>
-  <data name="Status_SelectedNotShown" xml:space="preserve"><value>Seleccionado, pero la bandeja no se muestra (ver Estado actual)</value></data>
-  <data name="Status_SelectedPaused" xml:space="preserve"><value>Seleccionado (TrayTray está en pausa)</value></data>
+  <data name="Status_SelectedNotShown" xml:space="preserve"><value>Seleccionado, pero no está activo (ver Estado de ejecución abajo)</value></data>
+  <data name="Status_SelectedPaused" xml:space="preserve"><value>Seleccionado (en pausa)</value></data>
   <data name="Status_NoTray" xml:space="preserve"><value>Sin bandeja</value></data>
-  <data name="Summary_Paused" xml:space="preserve"><value>En pausa: Windows muestra su bandeja nativa solo en el monitor principal.</value></data>
-  <data name="Summary" xml:space="preserve"><value>Se muestra una bandeja en {0} monitor(es). {1}</value></data>
-  <data name="Summary_PrimaryHidden" xml:space="preserve"><value>La bandeja nativa del monitor principal está oculta.</value></data>
-  <data name="Summary_PrimaryShown" xml:space="preserve"><value>La bandeja nativa del monitor principal está visible.</value></data>
+  <data name="RuntimeStatus" xml:space="preserve"><value>Estado de ejecución</value></data>
+  <data name="Summary_Paused" xml:space="preserve"><value>En pausa · Solo el monitor principal muestra la bandeja</value></data>
+  <data name="Summary_Active" xml:space="preserve"><value>Estado de ejecución · Bandeja en {0} monitor(es)</value></data>
   <data name="Shell_ok" xml:space="preserve"><value>funcionando</value></data>
   <data name="Shell_degraded" xml:space="preserve"><value>limitado</value></data>
   <data name="Shell_refused" xml:space="preserve"><value>no aplicado</value></data>
@@ -83,29 +79,26 @@
   <data name="Feature_quickSettings" xml:space="preserve"><value>Configuración rápida en el monitor activo</value></data>
   <data name="Feature_winA" xml:space="preserve"><value>Win+A sigue al cursor</value></data>
   <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>apps ancladas en todas las barras</value></data>
-  <data name="Count_Total" xml:space="preserve"><value>Iconos</value></data>
-  <data name="Count_Promoted" xml:space="preserve"><value>Siempre visibles</value></data>
-  <data name="Count_Hidden" xml:space="preserve"><value>Ocultos</value></data>
-  <data name="Count_Unmanaged" xml:space="preserve"><value>No gestionables</value></data>
-  <data name="ShowAll_Title" xml:space="preserve"><value>Mostrar todos los iconos, incluidos los añadidos en el futuro</value></data>
-  <data name="ShowAll_Description" xml:space="preserve"><value>Los iconos ocultos por defecto y los nuevos que aparezcan después se muestran en la barra de tareas. Los que hayas ocultado manualmente siguen ocultos.</value></data>
-  <data name="RestorePrefs_Button" xml:space="preserve"><value>Restaurar</value></data>
-  <data name="RestorePrefs_Title" xml:space="preserve"><value>Restaurar preferencias de iconos de Windows</value></data>
-  <data name="RestorePrefs_Description" xml:space="preserve"><value>Vuelve a ocultar los iconos que "Mostrar todos" hizo visibles. Los iconos que hayas cambiado desde entonces se mantienen igual.</value></data>
-  <data name="IconsListHeader" xml:space="preserve"><value>Iconos del área de notificación ({0})</value></data>
+  <data name="ShowAll_Title" xml:space="preserve"><value>Mostrar automáticamente todos los iconos de aplicaciones</value></data>
+  <data name="ShowAll_Description" xml:space="preserve"><value>Muestra automáticamente los iconos ocultos por defecto y los nuevos. Al desactivarlo vuelven a ocultarse, conservando los que cambiaste manualmente.</value></data>
+  <data name="IconsListSummary" xml:space="preserve"><value>Iconos de aplicaciones ({0} · {1} siempre visibles)</value></data>
+  <data name="IconsFilterSummary" xml:space="preserve"><value>Iconos coincidentes ({0} de {1})</value></data>
+  <data name="SystemIconsHeader" xml:space="preserve"><value>Iconos del sistema controlados por Windows ({0})</value></data>
+  <data name="OpenWindowsTaskbarSettings" xml:space="preserve"><value>Abrir configuración de la barra de tareas de Windows</value></data>
   <data name="UnnamedIcon" xml:space="preserve"><value>Icono sin nombre</value></data>
-  <data name="Unmanageable" xml:space="preserve"><value>No se puede gestionar aquí</value></data>
   <data name="State_Unmanaged" xml:space="preserve"><value>Controlado por Windows</value></data>
   <data name="State_promoted" xml:space="preserve"><value>Siempre visible</value></data>
   <data name="State_hidden" xml:space="preserve"><value>Oculto</value></data>
   <data name="State_undecided" xml:space="preserve"><value>Oculto (predeterminado)</value></data>
   <data name="AlwaysShowX" xml:space="preserve"><value>Mostrar siempre {0}</value></data>
   <data name="AlwaysShow_Tip" xml:space="preserve"><value>Mostrar siempre en la barra de tareas de cada monitor con bandeja</value></data>
-  <data name="Enabled_Title" xml:space="preserve"><value>Mejora de TrayTray</value></data>
-  <data name="Enabled_Description" xml:space="preserve"><value>Al desactivarla se pausa TrayTray y se vuelve al diseño nativo de Windows. Tu configuración se conserva.</value></data>
-  <data name="RestoreNative_Button" xml:space="preserve"><value>Restaurar diseño nativo</value></data>
-  <data name="RestoreNative_Title" xml:space="preserve"><value>Restaurar diseño nativo</value></data>
-  <data name="RestoreNative_Description" xml:space="preserve"><value>Elimina de inmediato todos los cambios de TrayTray en la barra de tareas (igual que Ctrl+Alt+Shift+F12). TrayTray sigue activo; vuelve a activar la mejora para reanudar. Las preferencias de iconos no cambian.</value></data>
+  <data name="Enabled_Title" xml:space="preserve"><value>Activar bandeja multimonitor</value></data>
+  <data name="Enabled_Description" xml:space="preserve"><value>Muestra la bandeja del sistema en los monitores elegidos. Desactívalo para pausar TrayTray y volver a la barra de tareas predeterminada; tu configuración se conserva.</value></data>
+  <data name="TroubleshootingExpander" xml:space="preserve"><value>Restablecer barra de tareas y símbolos</value></data>
+  <data name="LimitationsExpander" xml:space="preserve"><value>Limitaciones conocidas de Windows</value></data>
+  <data name="RestoreNative_Button" xml:space="preserve"><value>Restablecer ahora</value></data>
+  <data name="RestoreNative_Title" xml:space="preserve"><value>Restablecer barra de tareas</value></data>
+  <data name="RestoreNative_Description" xml:space="preserve"><value>Si la barra de tareas falla, descarga los componentes y reinicia el Explorador si es necesario (igual que Ctrl+Alt+Shift+F12). Tu configuración se conserva.</value></data>
   <data name="Autostart_Title" xml:space="preserve"><value>Iniciar con Windows</value></data>
   <data name="Autostart_Description" xml:space="preserve"><value>Inicia TrayTray al iniciar sesión.</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A abre Configuración rápida en el monitor bajo el cursor</value></data>
@@ -119,10 +112,9 @@
   <data name="Limit_PerMonitorIcons" xml:space="preserve"><value>La visibilidad de iconos se comparte entre todos los monitores; no se admiten reglas por monitor.</value></data>
   <data name="Limit_SystemIcons" xml:space="preserve"><value>Los iconos del sistema (red, volumen, batería) se controlan en Configuración de Windows y aparecen como no gestionables.</value></data>
   <data name="Limit_Updates" xml:space="preserve"><value>Tras una actualización incompatible de Windows, TrayTray vuelve al diseño nativo hasta volver a ser compatible.</value></data>
-  <data name="About_Version" xml:space="preserve"><value>Configuración de TrayTray {0}</value></data>
-  <data name="About_License" xml:space="preserve"><value>Código abierto bajo la licencia MIT.</value></data>
-  <data name="About_ThirdParty" xml:space="preserve"><value>Componentes de terceros: Microsoft Detours (MIT), taskbar-multi-tray (MIT), Windows App SDK (MIT), .NET (MIT).</value></data>
-  <data name="About_Emergency" xml:space="preserve"><value>Si la barra de tareas falla, pulsa Ctrl+Alt+Shift+F12, ejecuta "traytray.exe --restore" o reinicia el Explorador.</value></data>
+  <data name="About_AppVersion" xml:space="preserve"><value>TrayTray {0}</value></data>
+  <data name="About_ControllerDiff" xml:space="preserve"><value>Servicio en segundo plano: {0}</value></data>
+  <data name="About_License" xml:space="preserve"><value>Código abierto bajo licencia MIT · Componentes de terceros: Microsoft Detours, taskbar-multi-tray, Windows App SDK, .NET (MIT).</value></data>
   <data name="Update_Check" xml:space="preserve"><value>Buscar actualizaciones</value></data>
   <data name="Update_Install" xml:space="preserve"><value>Actualizar a {0}</value></data>
   <data name="Update_ReleaseNotes" xml:space="preserve"><value>Notas de la versión</value></data>

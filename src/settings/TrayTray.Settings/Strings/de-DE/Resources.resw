@@ -10,18 +10,16 @@
   <data name="NavSettings.Content" xml:space="preserve"><value>Einstellungen</value></data>
   <data name="LayoutTitle.Text" xml:space="preserve"><value>Infobereich-Layout</value></data>
   <data name="IdentifyButton.Text" xml:space="preserve"><value>Identifizieren</value></data>
-  <data name="LayoutIntro.Text" xml:space="preserve"><value>Wählen Sie, auf welchen Monitoren der Infobereich angezeigt wird. Änderungen gelten sofort; unten wird der tatsächlich aktive Zustand angezeigt.</value></data>
+  <data name="MapHint.Text" xml:space="preserve"><value>Klicken Sie auf einen Monitor oder nutzen Sie die Schalter unten</value></data>
+  <data name="LayoutIntro.Text" xml:space="preserve"><value>Wählen Sie, auf welchen Monitoren der Infobereich angezeigt wird. Änderungen gelten sofort.</value></data>
   <data name="MonitorsHeader.Text" xml:space="preserve"><value>Monitore</value></data>
-  <data name="ActualStateHeader.Text" xml:space="preserve"><value>Aktueller Zustand</value></data>
   <data name="IconsTitle.Text" xml:space="preserve"><value>Symbole</value></data>
-  <data name="IconsIntro.Text" xml:space="preserve"><value>Wählen Sie, welche Symbole des Infobereichs immer auf der Taskleiste angezeigt werden.</value></data>
-  <data name="IconsSharedInfo.Message" xml:space="preserve"><value>Die Symbolsichtbarkeit gilt für alle Monitore und bleibt mit den Windows-Einstellungen (Personalisierung &gt; Taskleiste &gt; Andere Taskleistensymbole) synchron. Ausgeblendete Symbole bleiben über die Überlaufschaltfläche (^) erreichbar.</value></data>
+  <data name="IconsIntro.Text" xml:space="preserve"><value>Wählen Sie, welche Symbole immer auf der Taskleiste sichtbar bleiben. Die Einstellung gilt für alle Monitore synchron mit Windows; ausgeblendete Symbole bleiben im Überlaufmenü (^).</value></data>
   <data name="IconsFilter.PlaceholderText" xml:space="preserve"><value>Nach Name oder Pfad filtern</value></data>
   <data name="IconsEmpty.Text" xml:space="preserve"><value>Noch keine Symbole gemeldet.</value></data>
   <data name="SettingsTitle.Text" xml:space="preserve"><value>Einstellungen</value></data>
-  <data name="EnhancementHeader.Text" xml:space="preserve"><value>Erweiterung</value></data>
   <data name="GeneralHeader.Text" xml:space="preserve"><value>Allgemein</value></data>
-  <data name="LimitationsHeader.Text" xml:space="preserve"><value>Bekannte Einschränkungen</value></data>
+  <data name="AdvancedHeader.Text" xml:space="preserve"><value>Erweitert &amp; Problembehandlung</value></data>
   <data name="AboutHeader.Text" xml:space="preserve"><value>Über</value></data>
   <data name="AppTitle" xml:space="preserve"><value>TrayTray-Einstellungen</value></data>
   <data name="StartController" xml:space="preserve"><value>TrayTray starten</value></data>
@@ -34,41 +32,39 @@
   <data name="StartControllerFailed" xml:space="preserve"><value>TrayTray konnte nicht gestartet werden</value></data>
   <data name="On" xml:space="preserve"><value>Ein</value></data>
   <data name="Off" xml:space="preserve"><value>Aus</value></data>
-  <data name="Breaker_Title" xml:space="preserve"><value>Erweiterung aus Sicherheitsgründen gestoppt</value></data>
-  <data name="Breaker_Message" xml:space="preserve"><value>Der Explorer wurde nach dem Aktivieren von TrayTray wiederholt neu gestartet, daher wurde das native Windows-Layout wiederhergestellt. TrayTray läuft weiter; wählen Sie „Fortsetzen“, um es erneut zu versuchen.</value></data>
-  <data name="Emergency_Title" xml:space="preserve"><value>Natives Layout wiederhergestellt</value></data>
-  <data name="Emergency_Message" xml:space="preserve"><value>Eine Notfallwiederherstellung (Strg+Alt+Umschalt+F12 oder "traytray.exe --restore") hat das native Windows-Layout wiederhergestellt. TrayTray läuft weiter; wählen Sie „Fortsetzen“, um Ihr Layout erneut anzuwenden.</value></data>
+  <data name="Breaker_Title" xml:space="preserve"><value>Aus Sicherheitsgründen automatisch pausiert</value></data>
+  <data name="Breaker_Message" xml:space="preserve"><value>Der Explorer wurde nach dem Start wiederholt neu gestartet, daher wurde die Standard-Taskleiste wiederhergestellt. Wählen Sie „Fortsetzen“, um es erneut zu versuchen.</value></data>
+  <data name="Emergency_Title" xml:space="preserve"><value>Taskleiste auf Windows-Standard zurückgesetzt</value></data>
+  <data name="Emergency_Message" xml:space="preserve"><value>Ein Notfall-Reset (Strg+Alt+Umschalt+F12 oder "traytray.exe --restore") hat die Standard-Taskleiste wiederhergestellt. Wählen Sie „Fortsetzen“, um Ihr Layout erneut anzuwenden.</value></data>
   <data name="Resume" xml:space="preserve"><value>Fortsetzen</value></data>
   <data name="Paused_Title" xml:space="preserve"><value>TrayTray ist pausiert</value></data>
-  <data name="Paused_Message" xml:space="preserve"><value>Das native Windows-Layout ist aktiv. Ihre Konfiguration bleibt erhalten.</value></data>
+  <data name="Paused_Message" xml:space="preserve"><value>Die Standard-Taskleiste von Windows ist aktiv. Ihre Konfiguration bleibt erhalten.</value></data>
   <data name="PrimaryKept_Title" xml:space="preserve"><value>Der Infobereich des Hauptmonitors bleibt sichtbar</value></data>
   <data name="PrimaryKept_Message" xml:space="preserve"><value>Derzeit zeigt kein anderer Monitor einen funktionierenden Infobereich an. TrayTray behält daher den primären Infobereich bei, damit immer einer verfügbar bleibt.</value></data>
-  <data name="ShellRefused_Title" xml:space="preserve"><value>{0}: Erweiterung nicht angewendet</value></data>
+  <data name="ShellRefused_Title" xml:space="preserve"><value>{0}: nicht aktiv</value></data>
   <data name="ShellDegraded_Title" xml:space="preserve"><value>{0}: läuft mit eingeschränkten Funktionen</value></data>
-  <data name="ShellRefused_Message" xml:space="preserve"><value>Diese Windows-Version wird noch nicht unterstützt; es wird das native Layout verwendet.</value></data>
+  <data name="ShellRefused_Message" xml:space="preserve"><value>Diese Windows-Version wird noch nicht unterstützt; es wird die Standard-Taskleiste verwendet.</value></data>
   <data name="ShellDegraded_Message" xml:space="preserve"><value>Einige Funktionen sind unter dieser Windows-Version nicht verfügbar.</value></data>
   <data name="PrimaryMonitor" xml:space="preserve"><value>Hauptmonitor</value></data>
   <data name="NotConnected" xml:space="preserve"><value>Nicht verbunden</value></data>
   <data name="MonitorN" xml:space="preserve"><value>Monitor {0}</value></data>
-  <data name="Forget" xml:space="preserve"><value>Entfernen</value></data>
-  <data name="Forget_Tip" xml:space="preserve"><value>Diesen Monitor aus dem Infobereich-Layout entfernen</value></data>
-  <data name="HidePrimaryTray" xml:space="preserve"><value>Nativen Infobereich ausblenden</value></data>
+  <data name="Remove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Remove_Tip" xml:space="preserve"><value>Diesen getrennten Monitor aus dem Infobereich-Layout entfernen</value></data>
   <data name="ShowTrayOn" xml:space="preserve"><value>Infobereich auf Monitor {0} anzeigen</value></data>
   <data name="ShowTray" xml:space="preserve"><value>Infobereich anzeigen</value></data>
-  <data name="HidePrimary_Note" xml:space="preserve"><value>Der Infobereich des Hauptmonitors wird nur ausgeblendet, solange mindestens ein anderer Monitor einen funktionierenden Infobereich anzeigt.</value></data>
-  <data name="Status_DisconnectedConfigured" xml:space="preserve"><value>Der Infobereich erscheint beim erneuten Verbinden automatisch wieder.</value></data>
-  <data name="Status_Disconnected" xml:space="preserve"><value>Nicht Teil des Infobereich-Layouts.</value></data>
-  <data name="Status_PrimaryHidden" xml:space="preserve"><value>Nativer Infobereich ausgeblendet</value></data>
-  <data name="Status_PrimaryKept" xml:space="preserve"><value>Nativer Infobereich beibehalten: kein anderer nutzbarer Infobereich</value></data>
-  <data name="Status_PrimaryShown" xml:space="preserve"><value>Nativer Infobereich sichtbar</value></data>
+  <data name="HidePrimary_Note" xml:space="preserve"><value>Mindestens ein Infobereich bleibt immer erhalten. Zeigt kein anderer Monitor einen an, behält ihn der Hauptmonitor.</value></data>
+  <data name="Status_DisconnectedConfigured" xml:space="preserve"><value>Infobereich erscheint beim Verbinden automatisch</value></data>
+  <data name="Status_Disconnected" xml:space="preserve"><value>Kein Infobereich konfiguriert</value></data>
+  <data name="Status_PrimaryHidden" xml:space="preserve"><value>Infobereich ausgeblendet</value></data>
+  <data name="Status_PrimaryKept" xml:space="preserve"><value>Infobereich beibehalten: mindestens ein Infobereich erforderlich</value></data>
+  <data name="Status_PrimaryShown" xml:space="preserve"><value>Infobereich sichtbar</value></data>
   <data name="Status_TrayShown" xml:space="preserve"><value>Infobereich sichtbar</value></data>
-  <data name="Status_SelectedNotShown" xml:space="preserve"><value>Ausgewählt, aber Infobereich nicht angezeigt (siehe Aktueller Zustand)</value></data>
-  <data name="Status_SelectedPaused" xml:space="preserve"><value>Ausgewählt (TrayTray ist pausiert)</value></data>
+  <data name="Status_SelectedNotShown" xml:space="preserve"><value>Ausgewählt, aber nicht aktiv (siehe Laufzeitstatus unten)</value></data>
+  <data name="Status_SelectedPaused" xml:space="preserve"><value>Ausgewählt (pausiert)</value></data>
   <data name="Status_NoTray" xml:space="preserve"><value>Kein Infobereich</value></data>
-  <data name="Summary_Paused" xml:space="preserve"><value>Pausiert: Windows zeigt den nativen Infobereich nur auf dem Hauptmonitor an.</value></data>
-  <data name="Summary" xml:space="preserve"><value>Ein Infobereich wird auf {0} Monitor(en) angezeigt. {1}</value></data>
-  <data name="Summary_PrimaryHidden" xml:space="preserve"><value>Der native Infobereich des Hauptmonitors ist ausgeblendet.</value></data>
-  <data name="Summary_PrimaryShown" xml:space="preserve"><value>Der native Infobereich des Hauptmonitors wird angezeigt.</value></data>
+  <data name="RuntimeStatus" xml:space="preserve"><value>Laufzeitstatus</value></data>
+  <data name="Summary_Paused" xml:space="preserve"><value>Pausiert · Nur der Hauptmonitor zeigt den Infobereich</value></data>
+  <data name="Summary_Active" xml:space="preserve"><value>Laufzeitstatus · Infobereich auf {0} Monitor(en) aktiv</value></data>
   <data name="Shell_ok" xml:space="preserve"><value>aktiv</value></data>
   <data name="Shell_degraded" xml:space="preserve"><value>eingeschränkt</value></data>
   <data name="Shell_refused" xml:space="preserve"><value>nicht angewendet</value></data>
@@ -83,29 +79,26 @@
   <data name="Feature_quickSettings" xml:space="preserve"><value>Schnelleinstellungen auf aktivem Monitor</value></data>
   <data name="Feature_winA" xml:space="preserve"><value>Win+A folgt dem Mauszeiger</value></data>
   <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>angeheftete Apps auf jeder Taskleiste</value></data>
-  <data name="Count_Total" xml:space="preserve"><value>Symbole</value></data>
-  <data name="Count_Promoted" xml:space="preserve"><value>Immer sichtbar</value></data>
-  <data name="Count_Hidden" xml:space="preserve"><value>Ausgeblendet</value></data>
-  <data name="Count_Unmanaged" xml:space="preserve"><value>Nicht verwaltbar</value></data>
-  <data name="ShowAll_Title" xml:space="preserve"><value>Alle Symbole anzeigen, einschließlich zukünftiger</value></data>
-  <data name="ShowAll_Description" xml:space="preserve"><value>Standardmäßig ausgeblendete sowie künftig erscheinende App-Symbole werden auf der Taskleiste angezeigt. Manuell ausgeblendete Symbole bleiben ausgeblendet.</value></data>
-  <data name="RestorePrefs_Button" xml:space="preserve"><value>Zurücksetzen</value></data>
-  <data name="RestorePrefs_Title" xml:space="preserve"><value>Windows-Symboleinstellungen wiederherstellen</value></data>
-  <data name="RestorePrefs_Description" xml:space="preserve"><value>Blendet Symbole wieder aus, die durch „Alle anzeigen“ sichtbar wurden. Seitdem manuell geänderte Symbole bleiben unverändert.</value></data>
-  <data name="IconsListHeader" xml:space="preserve"><value>Infobereich-Symbole ({0})</value></data>
+  <data name="ShowAll_Title" xml:space="preserve"><value>Alle App-Symbole automatisch anzeigen</value></data>
+  <data name="ShowAll_Description" xml:space="preserve"><value>Zeigt standardmäßig ausgeblendete und neue App-Symbole automatisch an. Beim Ausschalten werden sie wieder ausgeblendet; manuell geänderte Symbole bleiben erhalten.</value></data>
+  <data name="IconsListSummary" xml:space="preserve"><value>App-Symbole ({0} · {1} immer sichtbar)</value></data>
+  <data name="IconsFilterSummary" xml:space="preserve"><value>Passende Symbole ({0} von {1})</value></data>
+  <data name="SystemIconsHeader" xml:space="preserve"><value>Von Windows gesteuerte Systemsymbole ({0})</value></data>
+  <data name="OpenWindowsTaskbarSettings" xml:space="preserve"><value>Windows-Taskleisteneinstellungen öffnen</value></data>
   <data name="UnnamedIcon" xml:space="preserve"><value>Unbenanntes Symbol</value></data>
-  <data name="Unmanageable" xml:space="preserve"><value>Hier nicht verwaltbar</value></data>
   <data name="State_Unmanaged" xml:space="preserve"><value>Von Windows verwaltet</value></data>
   <data name="State_promoted" xml:space="preserve"><value>Immer sichtbar</value></data>
   <data name="State_hidden" xml:space="preserve"><value>Ausgeblendet</value></data>
   <data name="State_undecided" xml:space="preserve"><value>Ausgeblendet (Standard)</value></data>
   <data name="AlwaysShowX" xml:space="preserve"><value>{0} immer anzeigen</value></data>
   <data name="AlwaysShow_Tip" xml:space="preserve"><value>Immer auf der Taskleiste jedes Monitors mit Infobereich anzeigen</value></data>
-  <data name="Enabled_Title" xml:space="preserve"><value>TrayTray-Erweiterung</value></data>
-  <data name="Enabled_Description" xml:space="preserve"><value>Aus pausiert TrayTray und kehrt zum nativen Windows-Layout zurück. Ihre Konfiguration bleibt erhalten.</value></data>
-  <data name="RestoreNative_Button" xml:space="preserve"><value>Natives Layout wiederherstellen</value></data>
-  <data name="RestoreNative_Title" xml:space="preserve"><value>Natives Layout wiederherstellen</value></data>
-  <data name="RestoreNative_Description" xml:space="preserve"><value>Entfernt sofort alle TrayTray-Änderungen an der Taskleiste (wie Strg+Alt+Umschalt+F12). TrayTray läuft weiter; schalten Sie die Erweiterung zum Fortsetzen wieder ein. Symboleinstellungen bleiben unverändert.</value></data>
+  <data name="Enabled_Title" xml:space="preserve"><value>Multi-Monitor-Infobereich aktivieren</value></data>
+  <data name="Enabled_Description" xml:space="preserve"><value>Zeigt den Infobereich auf den gewählten Monitoren an. Zum Pausieren ausschalten, um die Standard-Taskleiste zu nutzen; Ihre Konfiguration bleibt erhalten.</value></data>
+  <data name="TroubleshootingExpander" xml:space="preserve"><value>Taskleiste zurücksetzen &amp; Symbole</value></data>
+  <data name="LimitationsExpander" xml:space="preserve"><value>Bekannte Windows-Einschränkungen</value></data>
+  <data name="RestoreNative_Button" xml:space="preserve"><value>Jetzt zurücksetzen</value></data>
+  <data name="RestoreNative_Title" xml:space="preserve"><value>Taskleiste zurücksetzen</value></data>
+  <data name="RestoreNative_Description" xml:space="preserve"><value>Bei Problemen mit der Taskleiste werden Komponenten entladen und der Explorer bei Bedarf neu gestartet (wie Strg+Alt+Umschalt+F12). Einstellungen bleiben erhalten.</value></data>
   <data name="Autostart_Title" xml:space="preserve"><value>Mit Windows starten</value></data>
   <data name="Autostart_Description" xml:space="preserve"><value>TrayTray bei der Anmeldung automatisch starten.</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A öffnet Schnelleinstellungen auf dem Monitor unter dem Mauszeiger</value></data>
@@ -119,10 +112,9 @@
   <data name="Limit_PerMonitorIcons" xml:space="preserve"><value>Die Symbolsichtbarkeit gilt für alle Monitore gemeinsam; monitorspezifische Regeln werden nicht unterstützt.</value></data>
   <data name="Limit_SystemIcons" xml:space="preserve"><value>Systemsymbole (Netzwerk, Lautstärke, Akku) werden über die Windows-Einstellungen gesteuert und als nicht verwaltbar aufgeführt.</value></data>
   <data name="Limit_Updates" xml:space="preserve"><value>Nach einem inkompatiblen Windows-Update wechselt TrayTray zurück zum nativen Layout, bis wieder Kompatibilität besteht.</value></data>
-  <data name="About_Version" xml:space="preserve"><value>TrayTray-Einstellungen {0}</value></data>
-  <data name="About_License" xml:space="preserve"><value>Open Source unter der MIT-Lizenz.</value></data>
-  <data name="About_ThirdParty" xml:space="preserve"><value>Drittanbieter-Komponenten: Microsoft Detours (MIT), taskbar-multi-tray (MIT), Windows App SDK (MIT), .NET (MIT).</value></data>
-  <data name="About_Emergency" xml:space="preserve"><value>Falls sich die Taskleiste unerwartet verhält, drücken Sie Strg+Alt+Umschalt+F12, führen Sie "traytray.exe --restore" aus oder starten Sie den Explorer neu.</value></data>
+  <data name="About_AppVersion" xml:space="preserve"><value>TrayTray {0}</value></data>
+  <data name="About_ControllerDiff" xml:space="preserve"><value>Hintergrunddienst: {0}</value></data>
+  <data name="About_License" xml:space="preserve"><value>Open Source unter MIT-Lizenz · Drittanbieter: Microsoft Detours, taskbar-multi-tray, Windows App SDK, .NET (alle MIT).</value></data>
   <data name="Update_Check" xml:space="preserve"><value>Nach Updates suchen</value></data>
   <data name="Update_Install" xml:space="preserve"><value>Auf {0} aktualisieren</value></data>
   <data name="Update_ReleaseNotes" xml:space="preserve"><value>Versionshinweise</value></data>

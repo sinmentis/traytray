@@ -18,8 +18,8 @@ TrayTray.Settings.exe  --named pipe (JSON)-->  traytray.exe  --shared memory--> 
 
 - **Watchdog.** It owns recovery:
   - the emergency hotkey (Ctrl+Alt+Shift+F12) and `--restore`;
-  - a crash-loop breaker: two Explorer deaths within 90 s of an injection turn the enhancement off and keep the native taskbar;
-  - stopping the enhancement on exit.
+  - a crash-loop breaker: two Explorer deaths within 90 s of an injection pause TrayTray and keep the native taskbar;
+  - restoring the native taskbar on exit.
 - **Injection.** It loads `traytray_shell.dll` into the shell `explorer.exe` and every accessible `ShellHost.exe` in the session.
   - It re-injects after an Explorer restart or a ShellHost recycle.
   - If remote `LoadLibraryW` exceeds its wait, the controller preserves the remote path and staged DLL until the load thread finishes; a pending marker prevents startup cleanup from deleting a DLL still needed by a live target.
@@ -56,7 +56,7 @@ TrayTray.Settings.exe  --named pipe (JSON)-->  traytray.exe  --shared memory--> 
 
 ## Updates
 
-Updates run only when the user asks: **Check for updates** in the tray menu or in Settings, which calls `checkUpdate`. Nothing contacts the network otherwise. The resident controller never loads WinHTTP; the network and file work runs in short-lived child modes of `traytray.exe`. Each child prints one JSON object per line to stdout, and a worker thread posts the lines to the controller window.
+Updates run only when the user asks: **Check for updates** in **Settings > About**, which calls `checkUpdate`. Nothing contacts the network otherwise. The resident controller never loads WinHTTP; the network and file work runs in short-lived child modes of `traytray.exe`. Each child prints one JSON object per line to stdout, and a worker thread posts the lines to the controller window.
 
 1. **Check** (`--update-check`). Reads `https://api.github.com/repos/sinmentis/traytray/releases/latest`. Drafts and pre-releases are ignored. An update is offered when the tag is a newer SemVer than `TT_VERSION` and the release has `TrayTray-<version>-win-x64.zip` and `SHA256SUMS.txt` under `https://github.com/sinmentis/traytray/releases/download/`.
 2. **Download** (`--update-download`). Downloads both files over HTTPS into `%LOCALAPPDATA%\TrayTray\update\<version>\`, reporting `{"progress":N}`. It checks the ZIP's SHA-256 against `SHA256SUMS.txt`, then extracts it with the system `tar.exe`, which rejects absolute and `..` paths. The staged `traytray.exe` must report product version `<version>+…`, and `traytray_shell.dll` and `settings\TrayTray.Settings.exe` must be present.

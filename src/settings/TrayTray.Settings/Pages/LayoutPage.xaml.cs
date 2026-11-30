@@ -9,6 +9,7 @@ public sealed partial class LayoutPage : UserControl
 {
     private readonly ControllerService _svc;
     private bool _busy;
+    private bool _hadIssue;
 
     public LayoutPage(ControllerService svc)
     {
@@ -36,7 +37,7 @@ public sealed partial class LayoutPage : UserControl
         StatusBars.Children.Clear();
         if (st.BreakerTripped || st.Sentinel)
         {
-            // Both stop the enhancement while the config stays enabled; Resume clears the breaker/sentinel.
+            // Both pause TrayTray while config stays enabled; Resume clears the breaker/sentinel.
             var resume = new Button { Content = S.Get("Resume") };
             resume.Click += async (_, _) => await Run(() => _svc.SetEnabled(true));
             StatusBars.Children.Add(st.BreakerTripped
@@ -158,9 +159,8 @@ public sealed partial class LayoutPage : UserControl
             Child = grid,
         };
         ToolTipService.SetToolTip(tile, $"{m.Index}. {m.Name}\n{m.Width}×{m.Height}  ({m.Rect![0]}, {m.Rect[1]})\n{TrayStatusText(st, m)}");
-        if (m.Primary) return tile;
 
-        // Non-primary tiles are buttons so they work with keyboard and assistive tech too.
+        // All connected monitor tiles are interactive buttons for direct manipulation & keyboard access.
         var button = new Button
         {
             Content = tile,
@@ -171,7 +171,11 @@ public sealed partial class LayoutPage : UserControl
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button,
             S.F("ShowTrayOn", m.Index) + ": " + S.Get(m.ConfiguredTray ? "On" : "Off"));
-        button.Click += async (_, _) => await ToggleMonitor(m.Id, !m.ConfiguredTray);
+        button.Click += async (_, _) =>
+        {
+            if (m.Primary) await TogglePrimary(!m.ConfiguredTray);
+            else await ToggleMonitor(m.Id, !m.ConfiguredTray);
+        };
         return button;
     }
 
@@ -205,30 +209,37 @@ public sealed partial class LayoutPage : UserControl
                 if (m.Dpi > 0) details.Add($"{m.Dpi * 100 / 96}%");
             }
             else details.Add(S.Get("NotConnected"));
+            var status = TrayStatusText(st, m);
+            var needsSecondLine = !m.Connected
+                || (m.Primary && st.HidePrimaryTray && !st.PrimaryHidden && st.Enabled)
+                || (!m.Primary && m.ConfiguredTray && !m.EffectiveTray);
             var title = string.IsNullOrEmpty(m.Name) ? S.F("MonitorN", m.Index) : m.Name;
-            var description = string.Join(" · ", details) + "\n" + TrayStatusText(st, m);
+            var description = needsSecondLine
+                ? string.Join(" · ", details) + "\n" + status
+                : string.Join(" · ", details) + " · " + status;
 
             FrameworkElement control;
             if (!m.Connected)
             {
                 if (m.ConfiguredTray)
                 {
-                    var forget = new Button { Content = S.Get("Forget") };
-                    ToolTipService.SetToolTip(forget, S.Get("Forget_Tip"));
-                    forget.Click += async (_, _) => await ToggleMonitor(m.Id, false);
-                    control = forget;
+                    var remove = new Button { Content = S.Get("Remove") };
+                    ToolTipService.SetToolTip(remove, S.Get("Remove_Tip"));
+                    remove.Click += async (_, _) => await ToggleMonitor(m.Id, false);
+                    control = remove;
                 }
                 else control = new TextBlock();
             }
             else if (m.Primary)
             {
-                var sw = Ui.Switch(st.HidePrimaryTray, S.Get("HidePrimaryTray"));
+                var showOnPrimary = !st.HidePrimaryTray;
+                var sw = Ui.Switch(showOnPrimary, S.F("ShowTrayOn", m.Index));
                 sw.Toggled += async (_, _) =>
                 {
-                    if (sw.IsOn == st.HidePrimaryTray) return;
-                    await Run(() => _svc.SetLayout(SelectedSecondaryIds(st), sw.IsOn));
+                    if (sw.IsOn == showOnPrimary) return;
+                    await TogglePrimary(sw.IsOn);
                 };
-                control = Labeled(S.Get("HidePrimaryTray"), sw);
+                control = sw;
             }
             else
             {
@@ -238,23 +249,19 @@ public sealed partial class LayoutPage : UserControl
                     if (sw.IsOn == m.ConfiguredTray) return;
                     await ToggleMonitor(m.Id, sw.IsOn);
                 };
-                control = Labeled(S.Get("ShowTray"), sw);
+                control = sw;
             }
 
             var row = Ui.SettingRow(title, description, control, badge);
             if (!m.Connected) row.Opacity = 0.6;
             MonitorList.Children.Add(row);
         }
-        if (st.Monitors.Any(m => m.Primary && m.Connected))
-            MonitorList.Children.Add(Ui.Text(S.Get("HidePrimary_Note"), "DescriptionStyle"));
-    }
-
-    private static StackPanel Labeled(string label, ToggleSwitch sw)
-    {
-        var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        p.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
-        p.Children.Add(sw);
-        return p;
+        if (st.Monitors.Count(m => m.Connected) > 1 || st.HidePrimaryTray)
+        {
+            var note = Ui.Text(S.Get("HidePrimary_Note"), "DescriptionStyle");
+            note.Margin = new Thickness(2, 4, 0, 0);
+            MonitorList.Children.Add(note);
+        }
     }
 
     private static string TrayStatusText(ControllerState st, MonitorInfo m)
@@ -271,13 +278,34 @@ public sealed partial class LayoutPage : UserControl
         return S.Get("Status_NoTray");
     }
 
-    // ---- Actual state card ----
+    // ---- Collapsible runtime status expander ----
 
     private void RenderActualState(ControllerState st)
     {
-        SummaryText.Text = !st.Enabled
-            ? S.Get("Summary_Paused")
-            : S.F("Summary", st.TraysShown, S.Get(st.PrimaryHidden ? "Summary_PrimaryHidden" : "Summary_PrimaryShown"));
+        var paused = !st.Enabled || st.BreakerTripped || st.Sentinel;
+        var hasIssue = st.Shell.Any(h => h.State is "degraded" or "refused");
+
+        if (paused)
+        {
+            StateGlyph.Glyph = st.BreakerTripped || st.Sentinel ? "\uE7BA" : "\uE769";
+            StateGlyph.Foreground = Ui.Brush(st.BreakerTripped || st.Sentinel ? "SystemFillColorCautionBrush" : "TextFillColorSecondaryBrush");
+            SummaryText.Text = S.Get("Summary_Paused");
+        }
+        else if (hasIssue)
+        {
+            StateGlyph.Glyph = "\uE7BA";
+            StateGlyph.Foreground = Ui.Brush("SystemFillColorCautionBrush");
+            SummaryText.Text = S.F("Summary_Active", st.TraysShown);
+        }
+        else
+        {
+            StateGlyph.Glyph = "\uE73E";
+            StateGlyph.Foreground = Ui.Brush("SystemFillColorSuccessBrush");
+            SummaryText.Text = S.F("Summary_Active", st.TraysShown);
+        }
+
+        if (hasIssue && !_hadIssue) StateExpander.IsExpanded = true;
+        _hadIssue = hasIssue;
 
         ShellList.Children.Clear();
         foreach (var h in st.Shell)
@@ -308,8 +336,6 @@ public sealed partial class LayoutPage : UserControl
         NotesList.Children.Clear();
         foreach (var n in st.Notes)
             NotesList.Children.Add(Ui.Text("• " + n, "DescriptionStyle"));
-        if (!string.IsNullOrEmpty(st.Version))
-            NotesList.Children.Add(Ui.Text(S.F("ControllerVersion", st.Version), "DescriptionStyle"));
     }
 
     private static string HostName(string host) => host switch
@@ -329,6 +355,13 @@ public sealed partial class LayoutPage : UserControl
 
     private static List<string> SelectedSecondaryIds(ControllerState st) =>
         st.Monitors.Where(m => m.ConfiguredTray && !m.Primary).Select(m => m.Id).ToList();
+
+    private async Task TogglePrimary(bool showOnPrimary)
+    {
+        var st = _svc.State;
+        if (st is null) return;
+        await Run(() => _svc.SetLayout(SelectedSecondaryIds(st), !showOnPrimary));
+    }
 
     private async Task ToggleMonitor(string id, bool on)
     {

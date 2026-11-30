@@ -16,21 +16,21 @@ Prefer a portable copy? [Download the latest Windows x64 release](https://github
 
 ### Update TrayTray
 
-Choose **Check for updates** in the tray icon menu or in **Settings > About**. If a newer release is available, choose **Update now** (**Update to &lt;version&gt;** in Settings). TrayTray downloads it from GitHub Releases and verifies its SHA-256 checksum. It then closes, replaces its files and starts again. If the new version does not start, the previous one is restored. A copy installed with WinGet is updated the same way, so it gets a new release as soon as it is on GitHub. A copy in a folder that needs administrator rights, such as `Program Files`, asks for permission first. TrayTray never checks for updates on its own.
+Choose **Check for updates** in **Settings > About**. If a newer release is available, choose **Update to &lt;version&gt;** (also shown in the tray icon menu). TrayTray downloads it from GitHub Releases and verifies its SHA-256 checksum. It then closes, replaces its files and starts again. If the new version does not start, the previous one is restored. A copy installed with WinGet is updated the same way, so it gets a new release as soon as it is on GitHub. A copy in a folder that needs administrator rights, such as `Program Files`, asks for permission first. TrayTray never checks for updates on its own.
 
 ## Show the notification area on a second monitor
 
 1. Launch TrayTray and open its settings.
-2. In **Tray layout**, enable the display where you want the system tray.
-3. Keep the primary tray visible to use both, or hide it for a secondary-only layout. At least one tray stays visible.
+2. In **Tray layout**, click a display on the layout map or turn on **Show tray** for the monitor where you want the system tray (use **Identify** on the map if you want on-screen display numbers).
+3. Keep **Show tray** on for your primary display to use both, or turn it off for a secondary-only layout. At least one tray stays visible.
 
 ## How tray icons behave across monitors
 
 **Open controls where you click.** Click the overflow arrow on your second display and the hidden icons open there. Quick Settings and tray menus also open on the monitor you clicked.
 
-**Choose which icons stay visible.** Icon visibility is separate from monitor placement. Pin or hide an icon in TrayTray or in Windows **Settings > Personalization > Taskbar**; the change syncs both ways.
+**Choose which icons stay visible.** Icon visibility is separate from monitor placement. Show or hide app icons in **Icons** or in Windows **Settings > Personalization > Taskbar**; the change syncs both ways. Turn on **Show all app icons automatically** to show hidden and newly added app icons while keeping icons you hid on purpose hidden. Turning it off puts those auto-shown icons back.
 
-**Return to the Windows default.** Pause TrayTray or exit it to restore the native taskbar layout without changing your primary display.
+**Return to the Windows default.** Turn off **Enable multi-monitor tray** in **Settings**, choose **Pause TrayTray** from the tray menu, or exit TrayTray to restore the native taskbar layout without losing your configuration or changing your primary display.
 
 ## Pinned apps on your second monitor's taskbar
 

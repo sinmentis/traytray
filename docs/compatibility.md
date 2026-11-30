@@ -24,7 +24,7 @@ TrayTray hooks private parts of the Windows shell. After a Windows update, it ch
 | Clock / notification center opens on the clicked monitor | Works (native behavior) |
 | IME indicator: mode menu and language switcher on the clicked monitor | Works; the switcher uses a compact layout |
 | Icon visibility, two-way sync with Windows Settings | Works |
-| "Show all icons", including icons added later | Works; icons you hid are left hidden |
+| "Show all app icons automatically", including icons added later | Works; turning it off restores auto-shown icons while keeping manual changes |
 | Recovery after an Explorer crash | Native taskbar in under 1 s; TrayTray layout in about 15 s |
 | Monitor disconnect / reconnect | Best effort; verified on one setup |
 | Sleep / resume | Best effort; not verified |
@@ -37,7 +37,6 @@ TrayTray hooks private parts of the Windows shell. After a Windows update, it ch
 
 - **Win+N:** always opens the notification center on the primary monitor.
 - **Older tray apps:** apps that use the legacy notify-icon API (`NOTIFYICON_VERSION` < 4) place their context menu at the mouse cursor. Real clicks are unaffected; keyboard invocation can open the menu on another monitor.
-- **Restoring icon preferences:** when "Restore Windows icon preferences" hides icons that "Show all" had shown, Windows records them as hidden by the user. Turning "Show all" on again will not re-show them; switch them on individually.
 - **Shared icon settings:** icon visibility is the same for every monitor. Per-monitor icon rules are out of scope.
 - **Pinned apps are the same on every taskbar.** Per-monitor pin lists are out of scope. Other taskbar mods that filter task buttons (for example Windhawk's *Independent taskbar per monitor*) conflict with this feature; turn one of them off.
 

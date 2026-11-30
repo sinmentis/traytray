@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-11-30
+
+### Changed
+- Redesigned the Settings UI and tray menu for clarity across all 5 supported languages (`en-US`, `zh-CN`, `ja-JP`, `es-ES`, `de-DE`):
+  - Replaced "TrayTray enhancement" with a top-level **Enable multi-monitor tray** toggle in **Settings** and **Pause TrayTray** / **Resume TrayTray** in the tray menu.
+  - **Tray layout**: unified primary and secondary displays under a positive **Show tray** toggle, made all connected displays clickable directly on the monitor map, moved **Identify** into the map card, and replaced the always-open status card with a **Runtime status** expander that opens automatically when degraded or refused.
+  - **Icons**: turning off **Show all app icons automatically** now automatically restores auto-promoted icons while keeping manual changes; folded icon counts into the list header and grouped Windows-controlled system icons into a collapsible section with a shortcut to Windows Taskbar settings.
+  - **Settings**: grouped **Reset taskbar**, Windows symbol downloads, and **Known limitations** under **Advanced** expanders, and deduplicated matching controller/UI version labels in **About**.
+- Simplified the system tray right-click menu: removed redundant `Identify monitors` and `Restore native taskbar` items, and show **Update to &lt;version&gt;** in the tray menu only when an update is available or in progress.
+
+### Removed
+- Standalone **Restore Windows icon preferences** button in **Icons** (replaced by toggling off **Show all app icons automatically**).
+
 ## [2.4.0] - 2026-11-30
 
 ### Added
@@ -61,7 +74,10 @@ First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [d
 - Recovery: emergency hotkey (Ctrl+Alt+Shift+F12), `--restore`, crash-loop protection, automatic re-injection after Explorer restarts.
 - Settings window in English and Simplified Chinese.
 
-[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/sinmentis/traytray/releases/tag/v2.5.0
+[2.4.0]: https://github.com/sinmentis/traytray/releases/tag/v2.4.0
+[2.3.0]: https://github.com/sinmentis/traytray/releases/tag/v2.3.0
 [2.2.0]: https://github.com/sinmentis/traytray/releases/tag/v2.2.0
 [2.1.0]: https://github.com/sinmentis/traytray/releases/tag/v2.1.0
 [2.0.0]: https://github.com/sinmentis/traytray/releases/tag/v2.0.0

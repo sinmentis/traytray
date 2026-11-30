@@ -4,23 +4,11 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Spacing="4">
-        <TextBlock x:Uid="IconsTitle" Text="Icons" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,8" />
+        <TextBlock x:Uid="IconsTitle" Text="Icons" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,4" />
         <TextBlock x:Uid="IconsIntro" Style="{StaticResource DescriptionStyle}"
-                   Text="Choose which notification area icons are always shown on the taskbar." />
-
-        <Grid x:Name="CountsGrid" ColumnSpacing="8" Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition />
-                <ColumnDefinition />
-                <ColumnDefinition />
-                <ColumnDefinition />
-            </Grid.ColumnDefinitions>
-        </Grid>
+                   Text="Choose which notification area icons stay visible on the taskbar." />
 
         <StackPanel x:Name="PolicyPanel" Spacing="4" Margin="0,12,0,0" />
-
-        <InfoBar x:Uid="IconsSharedInfo" IsOpen="True" IsClosable="False" Severity="Informational" Margin="0,4,0,0"
-                 Message="Icon visibility is the same on every monitor and stays in sync with Windows Settings. Hidden icons remain available from the overflow (^) button." />
 
         <Grid Margin="0,16,0,6" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
@@ -32,6 +20,21 @@
         </Grid>
         <StackPanel x:Name="IconList" Spacing="4" />
         <TextBlock x:Name="EmptyText" x:Uid="IconsEmpty" Style="{StaticResource DescriptionStyle}" Visibility="Collapsed"
-                   Text="No icons reported yet." />
+                   Margin="2,4,0,4" Text="No icons reported yet." />
+
+        <Expander x:Name="SystemIconsExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  CornerRadius="8" Margin="0,8,0,0" Visibility="Collapsed">
+            <Expander.Header>
+                <StackPanel Orientation="Horizontal" Spacing="12" Padding="0,4,0,4">
+                    <FontIcon Glyph="&#xE770;" FontSize="15" VerticalAlignment="Center"
+                              Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="SystemIconsTitle" VerticalAlignment="Center" />
+                </StackPanel>
+            </Expander.Header>
+            <StackPanel Spacing="6">
+                <HyperlinkButton x:Name="WindowsTaskbarLink" NavigateUri="ms-settings:taskbar" Padding="0" Margin="0,0,0,4" />
+                <StackPanel x:Name="SystemIconList" Spacing="4" />
+            </StackPanel>
+        </Expander>
     </StackPanel>
 </UserControl>

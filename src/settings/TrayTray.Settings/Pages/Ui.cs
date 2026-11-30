@@ -55,7 +55,14 @@ internal static class Ui
     }
 
     /// <summary>Card row: title + description on the left, a control on the right.</summary>
-    public static Border SettingRow(string title, string? description, FrameworkElement control, UIElement? icon = null)
+    public static Border SettingRow(string title, string? description, FrameworkElement control, UIElement? icon = null) =>
+        Card(BuildRowGrid(title, description, control, icon));
+
+    /// <summary>Borderless setting row for use inside an Expander (avoids nested card borders).</summary>
+    public static Grid PlainRow(string title, string? description, FrameworkElement control, UIElement? icon = null) =>
+        BuildRowGrid(title, description, control, icon);
+
+    private static Grid BuildRowGrid(string title, string? description, FrameworkElement control, UIElement? icon)
     {
         var g = new Grid { ColumnSpacing = 16 };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -70,7 +77,30 @@ internal static class Ui
         control.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(control, 2);
         g.Children.Add(control);
-        return Card(g);
+        return g;
+    }
+
+    public static Border Divider() => new()
+    {
+        Height = 1,
+        Background = Brush("CardStrokeColorDefaultBrush"),
+        Margin = new Thickness(-16, 12, -16, 12),
+    };
+
+    public static Expander SectionExpander(string title, string glyph, UIElement content, bool expanded = false)
+    {
+        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Padding = new Thickness(0, 6, 0, 6) };
+        header.Children.Add(Glyph(glyph, size: 18));
+        header.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center });
+        return new Expander
+        {
+            Header = header,
+            Content = content,
+            IsExpanded = expanded,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            CornerRadius = new CornerRadius(8),
+        };
     }
 
     public static InfoBar Bar(InfoBarSeverity severity, string title, string message, ButtonBase? action = null) => new()

@@ -10,47 +10,30 @@ public sealed partial class IconsPage : UserControl
 {
     private readonly ControllerService _svc;
     private readonly Dictionary<string, IconRow> _rows = new();
-    private readonly TextBlock[] _countValues = new TextBlock[4];
     private readonly ToggleSwitch _showAll;
-    private readonly Button _restore;
+    private bool _filterAutoExpanded;
 
     public IconsPage(ControllerService svc)
     {
         _svc = svc;
         InitializeComponent();
 
-        string[] countKeys = ["Count_Total", "Count_Promoted", "Count_Hidden", "Count_Unmanaged"];
-        for (int i = 0; i < 4; i++)
-        {
-            var p = new StackPanel();
-            _countValues[i] = new TextBlock { Style = Ui.Style("SubtitleTextBlockStyle"), Text = "–" };
-            p.Children.Add(_countValues[i]);
-            p.Children.Add(Ui.Text(S.Get(countKeys[i]), "DescriptionStyle"));
-            var card = Ui.Card(p);
-            Grid.SetColumn(card, i);
-            CountsGrid.Children.Add(card);
-        }
+        WindowsTaskbarLink.Content = S.Get("OpenWindowsTaskbarSettings");
 
         _showAll = Ui.Switch(false, S.Get("ShowAll_Title"));
         _showAll.Toggled += async (_, _) =>
         {
             if (_svc.Icons?.ShowAll is { } cur && cur == _showAll.IsOn) return;
             _showAll.IsEnabled = false;
-            try { await _svc.SetShowAll(_showAll.IsOn); }
+            try
+            {
+                if (_showAll.IsOn) await _svc.SetShowAll(true);
+                else await _svc.RestoreIconPreferences();
+            }
             finally { Render(); }
         };
         PolicyPanel.Children.Add(Ui.SettingRow(S.Get("ShowAll_Title"), S.Get("ShowAll_Description"), _showAll,
             Ui.Glyph("\uE7B3", size: 18)));
-
-        _restore = new Button { Content = S.Get("RestorePrefs_Button") };
-        _restore.Click += async (_, _) =>
-        {
-            _restore.IsEnabled = false;
-            try { await _svc.RestoreIconPreferences(); }
-            finally { _restore.IsEnabled = true; }
-        };
-        PolicyPanel.Children.Add(Ui.SettingRow(S.Get("RestorePrefs_Title"), S.Get("RestorePrefs_Description"), _restore,
-            Ui.Glyph("\uE777", size: 18)));
 
         _svc.IconsUpdated += Render;
         Render();
@@ -61,45 +44,73 @@ public sealed partial class IconsPage : UserControl
         var icons = _svc.Icons;
         if (icons is null) return;
 
-        int[] counts = [icons.Total, icons.Promoted, icons.Hidden, icons.Unmanaged];
-        for (int i = 0; i < 4; i++) _countValues[i].Text = counts[i].ToString();
-
         _showAll.IsEnabled = icons.ShowAll is not null;
         _showAll.IsOn = icons.ShowAll ?? false;
 
+        var seen = new HashSet<string>();
+        var unique = new List<IconInfo>();
+        foreach (var item in icons.Items)
+            if (seen.Add(item.Id)) unique.Add(item);
+
+        var totalManageable = unique.Count(i => i.Manageable);
+        var promotedManageable = unique.Count(i => i.Manageable && i.Promoted);
+
         var filter = FilterBox.Text.Trim();
-        var ordered = icons.Items
+        var filtered = unique
             .Where(i => filter.Length == 0
                         || DisplayName(i).Contains(filter, StringComparison.CurrentCultureIgnoreCase)
                         || i.Exe.Contains(filter, StringComparison.OrdinalIgnoreCase)
                         || i.Publisher.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
-            .OrderBy(i => i.Manageable ? 0 : 1)
-            .ThenBy(i => DisplayName(i), StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(i => DisplayName(i), StringComparer.CurrentCultureIgnoreCase)
             .ToList();
-        var seen = new HashSet<string>();
-        var roots = new List<UIElement>();
-        foreach (var item in ordered)
+
+        var manageableRoots = new List<UIElement>();
+        var systemRoots = new List<UIElement>();
+        foreach (var item in filtered)
         {
-            if (!seen.Add(item.Id)) continue;
             if (!_rows.TryGetValue(item.Id, out var row))
             {
                 row = new IconRow(this);
                 _rows[item.Id] = row;
             }
             row.Update(item);
-            roots.Add(row.Root);
+            if (item.Manageable) manageableRoots.Add(row.Root);
+            else systemRoots.Add(row.Root);
         }
-        // Only touch the visual tree when the order changed, so keyboard focus is kept.
-        if (!IconList.Children.SequenceEqual(roots))
-        {
-            IconList.Children.Clear();
-            foreach (var r in roots) IconList.Children.Add(r);
-        }
-        var all = icons.Items.Select(i => i.Id).ToHashSet();
-        foreach (var gone in _rows.Keys.Where(k => !all.Contains(k)).ToList()) _rows.Remove(gone);
 
-        ListHeader.Text = S.F("IconsListHeader", icons.Items.Count);
-        EmptyText.Visibility = icons.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Only touch the visual tree when the order changed, so keyboard focus is kept.
+        SyncChildren(IconList, manageableRoots);
+        SyncChildren(SystemIconList, systemRoots);
+
+        foreach (var gone in _rows.Keys.Where(k => !seen.Contains(k)).ToList()) _rows.Remove(gone);
+
+        ListHeader.Text = filter.Length == 0
+            ? S.F("IconsListSummary", totalManageable, promotedManageable)
+            : S.F("IconsFilterSummary", manageableRoots.Count, totalManageable);
+
+        SystemIconsExpander.Visibility = systemRoots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SystemIconsTitle.Text = S.F("SystemIconsHeader", systemRoots.Count);
+        if (filter.Length > 0 && systemRoots.Count > 0 && !SystemIconsExpander.IsExpanded)
+        {
+            SystemIconsExpander.IsExpanded = true;
+            _filterAutoExpanded = true;
+        }
+        else if (filter.Length == 0 && _filterAutoExpanded)
+        {
+            SystemIconsExpander.IsExpanded = false;
+            _filterAutoExpanded = false;
+        }
+
+        EmptyText.Visibility = manageableRoots.Count == 0 && systemRoots.Count == 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private static void SyncChildren(Panel panel, List<UIElement> next)
+    {
+        if (panel.Children.SequenceEqual(next)) return;
+        panel.Children.Clear();
+        foreach (var r in next) panel.Children.Add(r);
     }
 
     private void FilterBox_TextChanged(object sender, TextChangedEventArgs e) => Render();
@@ -132,6 +143,8 @@ public sealed partial class IconsPage : UserControl
         public IconRow(IconsPage page)
         {
             _page = page;
+            _detail.TextWrapping = TextWrapping.NoWrap;
+            _detail.TextTrimming = TextTrimming.CharacterEllipsis;
             _switch = Ui.Switch(false, "");
             _switch.Toggled += OnToggled;
 
@@ -164,12 +177,14 @@ public sealed partial class IconsPage : UserControl
             _name.Text = name;
             var detail = new List<string>();
             if (!string.IsNullOrWhiteSpace(i.Publisher)) detail.Add(i.Publisher);
-            if (!string.IsNullOrWhiteSpace(i.Exe)) detail.Add(i.Exe);
-            if (!i.Manageable)
-                detail.Add(S.Get("Unmanageable") + (string.IsNullOrWhiteSpace(i.Reason) ? "" : ": " + i.Reason));
-            _detail.Text = string.Join("\n", detail);
+            if (!string.IsNullOrWhiteSpace(i.Exe)) detail.Add(Path.GetFileName(i.Exe));
+            if (!i.Manageable && !string.IsNullOrWhiteSpace(i.Reason)) detail.Add(i.Reason);
+            _detail.Text = string.Join(" · ", detail);
             _detail.Visibility = detail.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            ToolTipService.SetToolTip(_name, string.IsNullOrWhiteSpace(i.Tooltip) ? name : i.Tooltip);
+
+            var tip = new List<string> { string.IsNullOrWhiteSpace(i.Tooltip) ? name : i.Tooltip };
+            if (!string.IsNullOrWhiteSpace(i.Exe)) tip.Add(i.Exe);
+            ToolTipService.SetToolTip(Root, string.Join("\n", tip));
 
             _stateText.Text = !i.Manageable ? S.Get("State_Unmanaged") : S.Get("State_" + i.State switch
             {
@@ -182,7 +197,7 @@ public sealed partial class IconsPage : UserControl
             _switch.IsOn = i.Promoted;
             AutomationProperties.SetName(_switch, S.F("AlwaysShowX", name));
             ToolTipService.SetToolTip(_switch, S.Get("AlwaysShow_Tip"));
-            Root.Opacity = i.Manageable ? 1 : 0.75;
+            Root.Opacity = i.Manageable ? 1 : 0.85;
 
             if (i.IconPng != _png)
             {

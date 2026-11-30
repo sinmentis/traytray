@@ -6,20 +6,17 @@
     <StackPanel Spacing="4">
         <TextBlock x:Uid="SettingsTitle" Text="Settings" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,8" />
 
-        <TextBlock x:Uid="EnhancementHeader" Text="Enhancement" Style="{StaticResource SectionHeaderStyle}" />
-        <StackPanel x:Name="EnhancementPanel" Spacing="4" />
+        <StackPanel x:Name="MasterPanel" Spacing="4" />
 
         <TextBlock x:Uid="GeneralHeader" Text="General" Style="{StaticResource SectionHeaderStyle}" />
         <StackPanel x:Name="GeneralPanel" Spacing="4" />
 
-        <TextBlock x:Uid="LimitationsHeader" Text="Known limitations" Style="{StaticResource SectionHeaderStyle}" />
-        <Border Style="{StaticResource CardStyle}">
-            <StackPanel x:Name="LimitationsPanel" Spacing="8" />
-        </Border>
+        <TextBlock x:Uid="AdvancedHeader" Text="Troubleshooting &amp; advanced" Style="{StaticResource SectionHeaderStyle}" />
+        <StackPanel x:Name="AdvancedPanel" Spacing="4" />
 
         <TextBlock x:Uid="AboutHeader" Text="About" Style="{StaticResource SectionHeaderStyle}" />
         <Border Style="{StaticResource CardStyle}">
-            <StackPanel x:Name="AboutPanel" Spacing="6" />
+            <StackPanel x:Name="AboutPanel" Spacing="8" />
         </Border>
     </StackPanel>
 </UserControl>

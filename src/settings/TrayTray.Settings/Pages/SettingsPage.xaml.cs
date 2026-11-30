@@ -8,10 +8,11 @@ namespace TrayTray.Settings.Pages;
 public sealed partial class SettingsPage : UserControl
 {
     private readonly ControllerService _svc;
+    private readonly string _appVersion;
     private readonly ToggleSwitch _enabled, _autostart, _winA, _pins, _symbols;
     private readonly Button _restoreNative;
     private readonly TextBlock _controllerVersion = Ui.Text("", "DescriptionStyle");
-    private readonly StackPanel _updatePanel = new() { Spacing = 8, Margin = new Thickness(0, 4, 0, 4), Visibility = Visibility.Collapsed };
+    private readonly StackPanel _updatePanel = new() { Spacing = 8, Margin = new Thickness(0, 2, 0, 2), Visibility = Visibility.Collapsed };
     private readonly TextBlock _updateText = Ui.Text("");
     private readonly ProgressBar _updateProgress = new() { Width = 280, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _checkUpdate = new();
@@ -22,6 +23,7 @@ public sealed partial class SettingsPage : UserControl
     public SettingsPage(ControllerService svc)
     {
         _svc = svc;
+        _appVersion = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
         InitializeComponent();
 
         _enabled = Ui.Switch(true, S.Get("Enabled_Title"));
@@ -32,9 +34,14 @@ public sealed partial class SettingsPage : UserControl
             try { await _svc.SetEnabled(_enabled.IsOn); }
             finally { _enabled.IsEnabled = true; RenderState(); }
         };
-        EnhancementPanel.Children.Add(Ui.SettingRow(S.Get("Enabled_Title"), S.Get("Enabled_Description"), _enabled,
-            Ui.Glyph("\uE768", size: 18)));
+        MasterPanel.Children.Add(Ui.SettingRow(S.Get("Enabled_Title"), S.Get("Enabled_Description"), _enabled,
+            Ui.Glyph("\uE7F4", size: 18)));
 
+        _autostart = AddGeneralSetting("Autostart", "\uE7E8", (s, on) => s with { Autostart = on });
+        _pins = AddGeneralSetting("Pins", "\uE718", (s, on) => s with { PinsOnAllTaskbars = on });
+        _winA = AddGeneralSetting("WinA", "\uE945", (s, on) => s with { WinAFollowsCursor = on });
+
+        // Collapsible troubleshooting & advanced expanders
         _restoreNative = new Button { Content = S.Get("RestoreNative_Button") };
         _restoreNative.Click += async (_, _) =>
         {
@@ -42,37 +49,50 @@ public sealed partial class SettingsPage : UserControl
             try { await _svc.RestoreNative(); }
             finally { _restoreNative.IsEnabled = true; }
         };
-        EnhancementPanel.Children.Add(Ui.SettingRow(S.Get("RestoreNative_Title"), S.Get("RestoreNative_Description"),
-            _restoreNative, Ui.Glyph("\uE777", size: 18)));
+        _symbols = BuildSettingSwitch("Symbols", (s, on) => s with { SymbolsAllowDownload = on });
 
-        _autostart = AddSetting("Autostart", "\uE7E8", (s, on) => s with { Autostart = on });
-        _winA = AddSetting("WinA", "\uE7F4", (s, on) => s with { WinAFollowsCursor = on });
-        _pins = AddSetting("Pins", "\uE718", (s, on) => s with { PinsOnAllTaskbars = on });
-        _symbols = AddSetting("Symbols", "\uE896", (s, on) => s with { SymbolsAllowDownload = on });
+        var troubleStack = new StackPanel();
+        troubleStack.Children.Add(Ui.PlainRow(S.Get("RestoreNative_Title"), S.Get("RestoreNative_Description"),
+            _restoreNative, Ui.Glyph("\uE777", size: 16)));
+        troubleStack.Children.Add(Ui.Divider());
+        troubleStack.Children.Add(Ui.PlainRow(S.Get("Symbols_Title"), S.Get("Symbols_Description"),
+            _symbols, Ui.Glyph("\uE896", size: 16)));
+        AdvancedPanel.Children.Add(Ui.SectionExpander(S.Get("TroubleshootingExpander"), "\uE90F", troubleStack));
 
+        var limitsStack = new StackPanel { Spacing = 8 };
         foreach (var key in new[] { "Limit_WinN", "Limit_LegacyMenus", "Limit_PerMonitorIcons", "Limit_SystemIcons", "Limit_Updates" })
-            LimitationsPanel.Children.Add(Ui.Row(Ui.Glyph("\uE946", "TextFillColorSecondaryBrush"), Ui.Text(S.Get(key))));
-        foreach (var child in LimitationsPanel.Children.OfType<StackPanel>())
         {
-            child.Children[0].SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Top);
-            ((FrameworkElement)child.Children[0]).Margin = new Thickness(0, 3, 0, 0);
-            ((TextBlock)child.Children[1]).MaxWidth = 860;
+            var row = Ui.Row(Ui.Glyph("\uE946", "TextFillColorSecondaryBrush"), Ui.Text(S.Get(key)));
+            row.Children[0].SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Top);
+            ((FrameworkElement)row.Children[0]).Margin = new Thickness(0, 3, 0, 0);
+            ((TextBlock)row.Children[1]).MaxWidth = 860;
+            limitsStack.Children.Add(row);
         }
+        AdvancedPanel.Children.Add(Ui.SectionExpander(S.Get("LimitationsExpander"), "\uE946", limitsStack));
 
-        var version = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
-        AboutPanel.Children.Add(Ui.Text(S.F("About_Version", version), "BodyStrongTextBlockStyle"));
-        AboutPanel.Children.Add(_controllerVersion);
-        BuildUpdatePanel();
-        AboutPanel.Children.Add(_updatePanel);
-        AboutPanel.Children.Add(Ui.Text(S.Get("About_License")));
-        AboutPanel.Children.Add(Ui.Text(S.Get("About_ThirdParty"), "DescriptionStyle"));
-        AboutPanel.Children.Add(Ui.Text(S.Get("About_Emergency"), "DescriptionStyle"));
-        AboutPanel.Children.Add(new HyperlinkButton
+        // Consolidated About card
+        var aboutHeader = new Grid();
+        aboutHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        aboutHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var verStack = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        verStack.Children.Add(Ui.Text(S.F("About_AppVersion", _appVersion), "BodyStrongTextBlockStyle"));
+        _controllerVersion.Visibility = Visibility.Collapsed;
+        verStack.Children.Add(_controllerVersion);
+        aboutHeader.Children.Add(verStack);
+        var repoLink = new HyperlinkButton
         {
             Content = "github.com/sinmentis/traytray",
             NavigateUri = new Uri("https://github.com/sinmentis/traytray"),
             Padding = new Thickness(0),
-        });
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(repoLink, 1);
+        aboutHeader.Children.Add(repoLink);
+
+        AboutPanel.Children.Add(aboutHeader);
+        BuildUpdatePanel();
+        AboutPanel.Children.Add(_updatePanel);
+        AboutPanel.Children.Add(Ui.Text(S.Get("About_License"), "DescriptionStyle"));
 
         _svc.StateUpdated += RenderState;
         _svc.SettingsUpdated += RenderSettings;
@@ -160,7 +180,7 @@ public sealed partial class SettingsPage : UserControl
         }
     }
 
-    private ToggleSwitch AddSetting(string key, string glyph, Func<AppSettings, bool, AppSettings> apply)
+    private ToggleSwitch BuildSettingSwitch(string key, Func<AppSettings, bool, AppSettings> apply)
     {
         var sw = Ui.Switch(false, S.Get(key + "_Title"));
         sw.IsEnabled = false;
@@ -174,6 +194,12 @@ public sealed partial class SettingsPage : UserControl
             try { await _svc.SetSettings(next); }
             finally { RenderSettings(); }
         };
+        return sw;
+    }
+
+    private ToggleSwitch AddGeneralSetting(string key, string glyph, Func<AppSettings, bool, AppSettings> apply)
+    {
+        var sw = BuildSettingSwitch(key, apply);
         GeneralPanel.Children.Add(Ui.SettingRow(S.Get(key + "_Title"), S.Get(key + "_Description"), sw,
             Ui.Glyph(glyph, size: 18)));
         return sw;
@@ -183,7 +209,9 @@ public sealed partial class SettingsPage : UserControl
     {
         if (_svc.State is not { } st) return;
         _enabled.IsOn = st.Enabled;
-        _controllerVersion.Text = string.IsNullOrEmpty(st.Version) ? "" : S.F("ControllerVersion", st.Version);
+        var diff = !string.IsNullOrEmpty(st.Version) && st.Version != _appVersion;
+        _controllerVersion.Text = diff ? S.F("About_ControllerDiff", st.Version) : "";
+        _controllerVersion.Visibility = diff ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RenderSettings()

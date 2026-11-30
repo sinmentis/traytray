@@ -71,7 +71,7 @@ constexpr UINT kPollMs = 30000;
 constexpr UINT kFastPollMs = 2000;
 constexpr ULONGLONG kFastPollWindowMs = 60000;
 
-enum MenuId : UINT { M_SETTINGS = 100, M_TOGGLE, M_RESTORE, M_IDENTIFY, M_UPDATE, M_EXIT };
+enum MenuId : UINT { M_SETTINGS = 100, M_TOGGLE, M_UPDATE, M_EXIT };
 
 // Update state reported to clients as "updateStatus" (docs/architecture.md, "Updates").
 struct UpdateInfo {
@@ -613,12 +613,12 @@ void Controller::Trip(const std::wstring& why) {
   Log(kComp, L"sentinel written=%d kill switch signaled=%d; controller stays running in native mode", s, k);
   WriteShellState();
   KillTimer(wnd_, T_POLL);
-  notice_ = Tr(L"Crash protection stopped TrayTray: Explorer restarted repeatedly after injection. Native layout "
-               L"restored. Choose Resume to try again.",
-               L"崩溃保护已停止 TrayTray：注入后资源管理器反复重启。已恢复原生布局。选择“恢复”可重试。",
-               L"クラッシュ保護により TrayTray を停止しました：適用後にエクスプローラーが繰り返し再起動されました。標準の配置に戻しました。再試行するには「再開」を選択してください。",
-               L"La protección contra fallos detuvo TrayTray: el Explorador se reinició repetidamente. Se restauró el diseño nativo. Elige Reanudar para reintentar.",
-               L"Absturzschutz hat TrayTray gestoppt: Der Explorer wurde wiederholt neu gestartet. Das native Layout wurde wiederhergestellt. Wählen Sie „Fortsetzen“, um es erneut zu versuchen.");
+  notice_ = Tr(L"Crash protection stopped TrayTray: Explorer restarted repeatedly after injection. Native taskbar "
+               L"restored. Choose Resume TrayTray to try again.",
+               L"崩溃保护已停止 TrayTray：注入后资源管理器反复重启。已回到原生任务栏。选择“继续运行”可重试。",
+               L"クラッシュ保護により TrayTray を停止しました：適用後にエクスプローラーが繰り返し再起動されました。標準のタスクバーに戻しました。「TrayTray を再開」で再試行できます。",
+               L"La protección contra fallos detuvo TrayTray: el Explorador se reinició repetidamente. Se restauró la barra de tareas nativa. Elige Reanudar TrayTray para reintentar.",
+               L"Absturzschutz hat TrayTray gestoppt: Der Explorer wurde wiederholt neu gestartet. Die native Taskleiste wurde wiederhergestellt. Wählen Sie „TrayTray fortsetzen“, um es erneut zu versuchen.");
   Spawn(
       [](LPVOID p) -> DWORD {
         HWND wnd = (HWND)p;
@@ -699,11 +699,11 @@ void Controller::EmergencyRestore() {
     return;
   }
   Log(kComp, L"HOTKEY Ctrl+Alt+Shift+F12 -> emergency restore");
-  notice_ = Tr(L"Emergency restore (Ctrl+Alt+Shift+F12): native layout restored. Choose Resume to re-enable.",
-               L"紧急恢复（Ctrl+Alt+Shift+F12）：已恢复原生布局。选择“恢复”可重新启用。",
-               L"緊急復元（Ctrl+Alt+Shift+F12）：標準の配置を復元しました。再開するには「再開」を選択してください。",
-               L"Restauración de emergencia (Ctrl+Alt+Shift+F12): diseño nativo restaurado. Elige Reanudar para reactivar.",
-               L"Notfallwiederherstellung (Strg+Alt+Umschalt+F12): Natives Layout wiederhergestellt. Wählen Sie „Fortsetzen“ zum Reaktivieren.");
+  notice_ = Tr(L"Emergency restore (Ctrl+Alt+Shift+F12): native taskbar restored. Choose Resume TrayTray to re-enable.",
+               L"紧急恢复（Ctrl+Alt+Shift+F12）：已回到原生任务栏。选择“继续运行”可重新启用。",
+               L"緊急復元（Ctrl+Alt+Shift+F12）：標準のタスクバーに戻しました。「TrayTray を再開」で再度有効にできます。",
+               L"Restauración de emergencia (Ctrl+Alt+Shift+F12): barra de tareas nativa restaurada. Elige Reanudar TrayTray para reactivar.",
+               L"Notfallwiederherstellung (Strg+Alt+Umschalt+F12): Native Taskleiste wiederhergestellt. Wählen Sie „TrayTray fortsetzen“ zum Reaktivieren.");
   UnloadHooks();
   WriteShellState();  // mode stays as configured; the sentinel + kill switch stop the hooks
   Spawn(
@@ -1451,31 +1451,26 @@ void Controller::ShowMenu(POINT pt) {
   HMENU m = CreatePopupMenu();
   AppendMenuW(m, MF_STRING | MF_GRAYED, 0, StatusText().c_str());
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-  AppendMenuW(m, MF_STRING, M_SETTINGS, Tr(L"Settings", L"设置", L"設定", L"Configuración", L"Einstellungen"));
-  AppendMenuW(m, MF_STRING, M_IDENTIFY,
-              Tr(L"Identify monitors", L"标识显示器", L"モニターを識別", L"Identificar monitores",
-                 L"Monitore identifizieren"));
+  AppendMenuW(m, MF_STRING, M_SETTINGS,
+              Tr(L"Open settings", L"打开设置", L"設定を開く", L"Abrir configuración", L"Einstellungen öffnen"));
   bool paused = !cfg_.enabled || tripped_ || SentinelExists();
   AppendMenuW(m, MF_STRING, M_TOGGLE,
-              paused ? Tr(L"Resume", L"恢复", L"再開", L"Reanudar", L"Fortsetzen")
-                     : Tr(L"Pause", L"暂停", L"一時停止", L"Pausar", L"Pausieren"));
-  AppendMenuW(m, MF_STRING, M_RESTORE,
-              Tr(L"Restore native layout", L"恢复原生布局", L"標準の配置を復元", L"Restaurar diseño nativo",
-                 L"Natives Layout wiederherstellen"));
+              paused ? Tr(L"Resume TrayTray", L"继续运行", L"TrayTray を再開", L"Reanudar TrayTray",
+                          L"TrayTray fortsetzen")
+                     : Tr(L"Pause TrayTray", L"暂停 TrayTray", L"TrayTray を一時停止", L"Pausar TrayTray",
+                          L"TrayTray pausieren"));
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-  if (upd_.state == "downloading" || upd_.state == "installing")
+  if (upd_.state == "downloading" || upd_.state == "installing") {
     AppendMenuW(m, MF_STRING | MF_GRAYED, M_UPDATE,
                 Tr(L"Installing update...", L"正在安装更新...", L"更新をインストールしています...",
                    L"Instalando actualización...", L"Update wird installiert..."));
-  else
-    AppendMenuW(m, MF_STRING | (upd_.state == "checking" ? MF_GRAYED : 0), M_UPDATE,
-                upd_.state == "available"
-                    ? Format(Tr(L"Update to %S...", L"更新到 %S...", L"%S に更新...", L"Actualizar a %S...",
-                                L"Auf %S aktualisieren..."),
-                             upd_.latest.c_str())
-                          .c_str()
-                    : Tr(L"Check for updates...", L"检查更新...", L"更新を確認...", L"Buscar actualizaciones...",
-                         L"Nach Updates suchen..."));
+  } else if (upd_.state == "available") {
+    AppendMenuW(m, MF_STRING, M_UPDATE,
+                Format(Tr(L"Update to %S...", L"更新到 %S...", L"%S に更新...", L"Actualizar a %S...",
+                          L"Auf %S aktualisieren..."),
+                       upd_.latest.c_str())
+                    .c_str());
+  }
   AppendMenuW(m, MF_STRING, M_EXIT, Tr(L"Exit", L"退出", L"終了", L"Salir", L"Beenden"));
   SetMenuDefaultItem(m, M_SETTINGS, FALSE);
   SetForegroundWindow(wnd_);
@@ -1484,12 +1479,9 @@ void Controller::ShowMenu(POINT pt) {
   PostMessageW(wnd_, WM_NULL, 0, 0);
   switch (cmd) {
     case M_SETTINGS: OpenSettings(); break;
-    case M_IDENTIFY: ShowIdentifyOverlays(monitors_, 3000); break;
     case M_TOGGLE: paused ? Resume() : Pause(true); break;
-    case M_RESTORE: RestoreNative(); break;
     case M_UPDATE:
       if (upd_.state == "available") ShowUpdateDialog();
-      else CheckForUpdates(true);
       break;
     case M_EXIT: Exit(); break;
   }
