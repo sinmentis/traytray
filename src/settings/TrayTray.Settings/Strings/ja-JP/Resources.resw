@@ -82,6 +82,7 @@
   <data name="Feature_hidePrimary" xml:space="preserve"><value>メイントレイを非表示</value></data>
   <data name="Feature_quickSettings" xml:space="preserve"><value>操作モニターでクイック設定を表示</value></data>
   <data name="Feature_winA" xml:space="preserve"><value>Win+A がカーソルに追従</value></data>
+  <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>全タスクバーにピン留めアプリ</value></data>
   <data name="Count_Total" xml:space="preserve"><value>アイコン数</value></data>
   <data name="Count_Promoted" xml:space="preserve"><value>常に表示</value></data>
   <data name="Count_Hidden" xml:space="preserve"><value>非表示</value></data>
@@ -109,6 +110,8 @@
   <data name="Autostart_Description" xml:space="preserve"><value>サインイン時に TrayTray を自動起動します。</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A でカーソルがあるモニターにクイック設定を開く</value></data>
   <data name="WinA_Description" xml:space="preserve"><value>そのモニターにトレイが表示されている場合に適用されます。それ以外はトレイがある最初のモニターで開きます。</value></data>
+  <data name="Pins_Title" xml:space="preserve"><value>すべてのタスクバーにピン留めしたアプリを表示する</value></data>
+  <data name="Pins_Description" xml:space="preserve"><value>ウィンドウのボタンは Windows の設定「複数のディスプレイを使用する場合のタスクバー アプリの表示先」に従います。実行中のアプリのピンをクリックするとそのウィンドウが前面に表示されます。Shift キーを押しながらクリックすると新しいウィンドウを開きます。</value></data>
   <data name="Symbols_Title" xml:space="preserve"><value>Windows シンボルのダウンロードを許可</value></data>
   <data name="Symbols_Description" xml:space="preserve"><value>Windows Update 後、動作を維持するために対応するシンボルファイルが必要になる場合があります。許可すると、Microsoft の公開シンボルサーバー（msdl.microsoft.com）からダウンロードします。送信されるのは Windows システムファイルの識別子（ファイル名とビルドハッシュ）のみで、個人データは含まれません。オフの場合は同梱シンボルのみを使用し、未対応の更新後は標準の配置に戻ります。</value></data>
   <data name="Limit_WinN" xml:space="preserve"><value>Win+N は常にメインモニターで通知センターを開きます（Windows の制限）。他モニターの時計またはベルをクリックするとそのモニターで開きます。</value></data>

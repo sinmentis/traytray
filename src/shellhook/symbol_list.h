@@ -9,7 +9,7 @@
 
 namespace tt::symbols {
 
-// ---- taskbar.dll (explorer, all required: one drifted symbol refuses the whole explorer side)
+// ---- taskbar.dll, tray copy (explorer, all required: one drifted symbol refuses the whole explorer side)
 inline constexpr wchar_t kCTaskBandSiteVftable[] = LR"(const CTaskBand::`vftable'{for `ITaskListWndSite'})";
 inline constexpr wchar_t kCSecondaryTaskBandSiteVftable[] = LR"(const CSecondaryTaskBand::`vftable'{for `ITaskListWndSite'})";
 inline constexpr wchar_t kCTaskBandGetTaskbarHost[] =
@@ -23,6 +23,44 @@ inline constexpr wchar_t kTrayUISetStuckMonitor[] = LR"(public: long __cdecl Tra
 inline constexpr wchar_t kCSecondaryTrayGetTrayWindow[] = LR"(public: virtual struct HWND__ * __cdecl CSecondaryTray::GetTrayWindow(void))";
 inline constexpr wchar_t kCSecondaryTrayInitModelAndHost[] =
     LR"(public: virtual void __cdecl CSecondaryTray::InitModelAndHost(struct winrt::WindowsUdk::UI::Shell::TaskbarModel))";
+
+// ---- taskbar.dll, "pins on every taskbar" (pins_mod.cpp). Its own group: a drifted name turns only that feature off.
+inline constexpr wchar_t kCTaskGroupGetAppID[] = LR"(public: virtual unsigned short const * __cdecl CTaskGroup::GetAppID(void))";
+inline constexpr wchar_t kCTaskGroupGetFlags[] = LR"(public: virtual unsigned long __cdecl CTaskGroup::GetFlags(void)const )";
+inline constexpr wchar_t kCTaskGroupGetShortcutIDList[] =
+    LR"(public: virtual struct _ITEMIDLIST_ABSOLUTE const * __cdecl CTaskGroup::GetShortcutIDList(void))";
+inline constexpr wchar_t kCTaskGroupGetItemFromWindow[] =
+    LR"(public: virtual long __cdecl CTaskGroup::GetItemFromWindow(struct HWND__ *,struct ITaskItem * *))";
+inline constexpr wchar_t kCTaskGroupVftable[] = LR"(const CTaskGroup::`vftable'{for `ITaskGroup'})";
+inline constexpr wchar_t kCTaskListWndTaskCreated[] =
+    LR"(public: virtual long __cdecl CTaskListWnd::TaskCreated(struct ITaskGroup *,struct ITaskItem *))";
+inline constexpr wchar_t kCTaskListWndTaskCreatedInternal[] =
+    LR"(protected: long __cdecl CTaskListWnd::_TaskCreated(struct ITaskGroup *,struct ITaskItem *,int))";
+inline constexpr wchar_t kCTaskListWndTaskInclusionChanged[] =
+    LR"(public: virtual long __cdecl CTaskListWnd::TaskInclusionChanged(struct ITaskGroup *,struct ITaskItem *))";
+inline constexpr wchar_t kCTaskListWndTaskDestroyed[] =
+    LR"(public: virtual long __cdecl CTaskListWnd::TaskDestroyed(struct ITaskGroup *,struct ITaskItem *))";
+inline constexpr wchar_t kCTaskListWndGetMonitor[] = LR"(public: virtual struct HMONITOR__ * __cdecl CTaskListWnd::GetMonitor(void))";
+inline constexpr wchar_t kCTaskListWndIsTaskAllowed[] = LR"(public: virtual bool __cdecl CTaskListWnd::IsTaskAllowed(struct ITaskItem *))";
+inline constexpr wchar_t kCTaskListWndGetTBGroupFromGroup[] =
+    LR"(protected: struct ITaskBtnGroup * __cdecl CTaskListWnd::_GetTBGroupFromGroup(struct ITaskGroup *,int *))";
+inline constexpr wchar_t kCTaskListWndGetButtonGroupCount[] = LR"(public: virtual int __cdecl CTaskListWnd::GetButtonGroupCount(void))";
+inline constexpr wchar_t kCTaskListWndVftableUI[] = LR"(const CTaskListWnd::`vftable'{for `ITaskListUI'})";
+inline constexpr wchar_t kCTaskListWndVftableWnd[] = LR"(const CTaskListWnd::`vftable'{for `CImpWndProc'})";
+inline constexpr wchar_t kCTaskListWndVftableSite[] = LR"(const CTaskListWnd::`vftable'{for `ITaskListSite'})";
+inline constexpr wchar_t kCTaskListWndVftableDrop[] = LR"(const CTaskListWnd::`vftable'{for `IDropTarget'})";
+inline constexpr wchar_t kCTaskListWndVftableCapture[] = LR"(const CTaskListWnd::`vftable'{for `IStateCapture'})";
+inline constexpr wchar_t kCTaskListWndVftableObject[] = LR"(const CTaskListWnd::`vftable'{for `IObjectWithSite'})";
+inline constexpr wchar_t kCTaskListWndVftableUnknown[] = LR"(const CTaskListWnd::`vftable'{for `CTaskUnknown'})";
+inline constexpr wchar_t kCTaskBtnGroupGetNumItems[] = LR"(public: virtual int __cdecl CTaskBtnGroup::GetNumItems(void))";
+inline constexpr wchar_t kCTaskBtnGroupGetTaskItem[] = LR"(public: virtual struct ITaskItem * __cdecl CTaskBtnGroup::GetTaskItem(int))";
+inline constexpr wchar_t kCWindowTaskItemGetWindow[] = LR"(public: virtual struct HWND__ * __cdecl CWindowTaskItem::GetWindow(void))";
+inline constexpr wchar_t kCWindowTaskItemVftable[] = LR"(const CWindowTaskItem::`vftable'{for `ITaskItem'})";
+inline constexpr wchar_t kCImmersiveTaskItemGetWindow[] = LR"(public: virtual struct HWND__ * __cdecl CImmersiveTaskItem::GetWindow(void))";
+inline constexpr wchar_t kCImmersiveTaskItemVftable[] = LR"(const CImmersiveTaskItem::`vftable'{for `ITaskItem'})";
+inline constexpr wchar_t kCTaskBandLaunch[] =
+    LR"(public: virtual long __cdecl CTaskBand::Launch(struct ITaskGroup *,struct tagPOINT const &,enum LaunchFromTaskbarOptions))";
+inline constexpr wchar_t kCTaskBandHandleMonitorChanged[] = LR"(protected: void __cdecl CTaskBand::_HandleMonitorChanged(struct HWND__ *))";
 
 // ---- SystemTray.dll (Taskbar.View.dll before 2604.x; explorer, all optional: a drifted one loses only that fix)
 inline constexpr wchar_t kGetInvocationPointRelativeToScreen[] =
@@ -56,6 +94,17 @@ inline constexpr Required kTaskbarDll[] = {
     {kCSecondaryTaskBandGetTaskbarHost, false}, {kTaskbarHostFrameHeight, false},     {kRefCountBaseDecref, false},
     {kTrayUIStartTaskbar, false},          {kTrayUISetStuckMonitor, false},         {kCSecondaryTrayGetTrayWindow, false},
     {kCSecondaryTrayInitModelAndHost, false},
+    // Pins on every taskbar: optional for the bundle (the DLL turns only that feature off when one is missing).
+    {kCTaskGroupGetAppID, true},           {kCTaskGroupGetFlags, true},             {kCTaskGroupGetShortcutIDList, true},
+    {kCTaskGroupGetItemFromWindow, true},  {kCTaskGroupVftable, true},              {kCTaskListWndTaskCreated, true},
+    {kCTaskListWndTaskCreatedInternal, true}, {kCTaskListWndTaskInclusionChanged, true}, {kCTaskListWndTaskDestroyed, true},
+    {kCTaskListWndGetMonitor, true},       {kCTaskListWndIsTaskAllowed, true},      {kCTaskListWndGetTBGroupFromGroup, true},
+    {kCTaskListWndGetButtonGroupCount, true}, {kCTaskListWndVftableUI, true},       {kCTaskListWndVftableWnd, true},
+    {kCTaskListWndVftableSite, true},      {kCTaskListWndVftableDrop, true},        {kCTaskListWndVftableCapture, true},
+    {kCTaskListWndVftableObject, true},    {kCTaskListWndVftableUnknown, true},     {kCTaskBtnGroupGetNumItems, true},
+    {kCTaskBtnGroupGetTaskItem, true},     {kCWindowTaskItemGetWindow, true},       {kCWindowTaskItemVftable, true},
+    {kCImmersiveTaskItemGetWindow, true},  {kCImmersiveTaskItemVftable, true},      {kCTaskBandLaunch, true},
+    {kCTaskBandHandleMonitorChanged, true},
 };
 
 inline constexpr Required kSystemTrayDll[] = {

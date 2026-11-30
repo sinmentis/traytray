@@ -16,6 +16,7 @@ json::Value ConfigToJson(const Config& c) {
   v["hidePrimaryTray"] = c.hidePrimaryTray;
   v["icons"]["showAll"] = c.showAll;
   v["winAFollowsCursor"] = c.winAFollowsCursor;
+  v["pinsOnAllTaskbars"] = c.pinsOnAllTaskbars;
   v["symbolsAllowDownload"] = c.symbolsAllowDownload;
   v["autostart"] = c.autostart;
   json::Value known = json::Value::MakeObject();
@@ -44,6 +45,7 @@ Config ConfigFromJson(const json::Value& v) {
   c.hidePrimaryTray = v.Get("hidePrimaryTray").AsBool(c.hidePrimaryTray);
   c.showAll = v.Get("icons").Get("showAll").AsBool(c.showAll);
   c.winAFollowsCursor = v.Get("winAFollowsCursor").AsBool(c.winAFollowsCursor);
+  c.pinsOnAllTaskbars = v.Get("pinsOnAllTaskbars").AsBool(c.pinsOnAllTaskbars);
   c.symbolsAllowDownload = v.Get("symbolsAllowDownload").AsBool(c.symbolsAllowDownload);
   c.autostart = v.Get("autostart").AsBool(c.autostart);
   for (const auto& [id, e] : v.Get("knownMonitors").Members()) {

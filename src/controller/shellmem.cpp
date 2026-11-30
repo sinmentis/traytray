@@ -73,6 +73,7 @@ void ShellMem::Write(const ShellState& s) {
   state_->mode = s.mode;
   state_->hidePrimaryTray = s.hidePrimaryTray;
   state_->winAFollowsCursor = s.winAFollowsCursor;
+  state_->pinsOnAllTaskbars = s.pinsOnAllTaskbars;
   state_->monitorCount = s.monitorCount;
   memcpy(state_->monitors, s.monitors, sizeof(s.monitors));
   memcpy(state_->symbolCacheDir, s.symbolCacheDir, sizeof(s.symbolCacheDir));

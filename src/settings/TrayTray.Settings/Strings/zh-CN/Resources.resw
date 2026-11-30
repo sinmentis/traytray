@@ -82,6 +82,7 @@
   <data name="Feature_hidePrimary" xml:space="preserve"><value>隐藏主托盘</value></data>
   <data name="Feature_quickSettings" xml:space="preserve"><value>快速设置跟随显示器</value></data>
   <data name="Feature_winA" xml:space="preserve"><value>Win+A 跟随光标</value></data>
+  <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>所有任务栏显示固定应用</value></data>
   <data name="Count_Total" xml:space="preserve"><value>图标总数</value></data>
   <data name="Count_Promoted" xml:space="preserve"><value>始终显示</value></data>
   <data name="Count_Hidden" xml:space="preserve"><value>已隐藏</value></data>
@@ -109,6 +110,8 @@
   <data name="Autostart_Description" xml:space="preserve"><value>登录时启动 TrayTray。</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A 在光标所在显示器上打开快速设置</value></data>
   <data name="WinA_Description" xml:space="preserve"><value>当该显示器显示托盘时生效；否则使用第一个显示托盘的显示器。</value></data>
+  <data name="Pins_Title" xml:space="preserve"><value>在所有任务栏上显示固定的应用</value></data>
+  <data name="Pins_Description" xml:space="preserve"><value>窗口按钮仍遵循 Windows 设置中的“使用多个显示器时，任务栏应用显示在”。点击固定的应用时，若应用已在运行，则切换到其窗口；按住 Shift 点击可打开新窗口。</value></data>
   <data name="Symbols_Title" xml:space="preserve"><value>允许下载 Windows 符号文件</value></data>
   <data name="Symbols_Description" xml:space="preserve"><value>Windows 更新后，TrayTray 可能需要匹配的符号文件才能继续工作。允许后，TrayTray 会从微软公共符号服务器（msdl.microsoft.com）下载。请求中只包含 Windows 系统文件的标识（文件名和版本哈希），不含任何个人数据。关闭时只使用内置符号，遇到不支持的更新时会回退到原生布局。</value></data>
   <data name="Limit_WinN" xml:space="preserve"><value>Win+N 始终在主显示器上打开通知中心（Windows 限制）。在其他显示器上点击时钟或铃铛会在该显示器上打开。</value></data>

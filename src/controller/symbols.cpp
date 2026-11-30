@@ -211,8 +211,17 @@ std::vector<std::wstring> MissingSymbolCaches() {
     std::wstring name = SymbolCacheName(img);
     if (name.empty()) continue;
     std::wstring dst = cache + L"\\" + name;
-    if (GetFileAttributesW(dst.c_str()) != INVALID_FILE_ATTRIBUTES) continue;
     std::wstring src = bundled + L"\\" + name;
+    if (GetFileAttributesW(dst.c_str()) != INVALID_FILE_ATTRIBUTES) {
+      // A copy of an older trimmed bundle lacks names added since; a full cache built from the PDB is always larger
+      // than any trimmed bundle and is kept.
+      WIN32_FILE_ATTRIBUTE_DATA a{}, b{};
+      if (GetFileAttributesExW(src.c_str(), GetFileExInfoStandard, &a) &&
+          GetFileAttributesExW(dst.c_str(), GetFileExInfoStandard, &b) && a.nFileSizeHigh == 0 && b.nFileSizeHigh == 0 &&
+          a.nFileSizeLow > b.nFileSizeLow && CopyFileW(src.c_str(), dst.c_str(), FALSE))
+        Log(kComp, L"refreshed cache %s from the newer bundle", name.c_str());
+      continue;
+    }
     if (GetFileAttributesW(src.c_str()) != INVALID_FILE_ATTRIBUTES && CopyFileW(src.c_str(), dst.c_str(), TRUE)) {
       Log(kComp, L"using bundled cache %s", name.c_str());
       continue;

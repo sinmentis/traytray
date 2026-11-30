@@ -117,6 +117,7 @@ static void TestConfig() {
   c.hidePrimaryTray = true;
   c.showAll = true;
   c.winAFollowsCursor = false;
+  c.pinsOnAllTaskbars = false;
   c.symbolsAllowDownload = true;
   c.autostart = true;
   Config::KnownMonitor k;
@@ -134,7 +135,8 @@ static void TestConfig() {
   CHECK(json::Parse("{}", &empty));
   Config d = ConfigFromJson(empty);
   CHECK(d == Config());
-  CHECK(d.enabled && !d.hidePrimaryTray && !d.showAll && d.winAFollowsCursor && !d.symbolsAllowDownload);
+  CHECK(d.enabled && !d.hidePrimaryTray && !d.showAll && d.winAFollowsCursor && d.pinsOnAllTaskbars &&
+        !d.symbolsAllowDownload);
   json::Value bad;
   CHECK(json::Parse("{\"enabled\":\"yes\",\"trayMonitors\":[1,\"a\",\"a\"],\"icons\":5}", &bad));
   Config b = ConfigFromJson(bad);

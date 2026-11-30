@@ -1,6 +1,6 @@
 # TrayTray — Windows 11 system tray on any monitor
 
-Show the Windows 11 system tray on your second monitor, on every taskbar, or only on the display you use most. TrayTray puts the notification area inside the native taskbar. You can hide it on your primary monitor without changing which display Windows treats as primary.
+Show the Windows 11 system tray on your second monitor, on every taskbar, or only on the display you use most. TrayTray puts the notification area inside the native taskbar. You can hide it on your primary monitor without changing which display Windows treats as primary. It also shows your pinned apps on every taskbar, not just the primary one.
 
 ![Diagram: the primary display keeps its taskbar while the second display shows the tray icons and clock](docs/images/windows-11-second-monitor-tray.svg)
 
@@ -31,3 +31,16 @@ Choose **Check for updates** in the tray icon menu or in **Settings > About**. I
 **Choose which icons stay visible.** Icon visibility is separate from monitor placement. Pin or hide an icon in TrayTray or in Windows **Settings > Personalization > Taskbar**; the change syncs both ways.
 
 **Return to the Windows default.** Pause TrayTray or exit it to restore the native taskbar layout without changing your primary display.
+
+## Pinned apps on your second monitor's taskbar
+
+When **Show my taskbar apps on** is set to anything other than **All taskbars**, Windows 11 shows pinned apps only on the primary taskbar. Choosing **All taskbars** fixes that, but then every open window gets a button on every monitor.
+
+TrayTray shows your pinned apps on every taskbar and keeps window buttons where your Windows setting puts them. This is on by default; turn it off in **Settings > Show pinned apps on every taskbar**.
+
+- **Same pins everywhere.** Pin and unpin as usual; every taskbar shows the same list.
+- **Window buttons follow your Windows setting.** With **Taskbar where window is open**, a window's button appears only on its monitor. With **Main taskbar and taskbar where window is open**, the primary taskbar also shows every window.
+- **Clicking a pin switches to a running app.** If the app is already open on another monitor, clicking its pin brings that window to the front. Shift+click or middle-click opens a new window.
+- **Nothing is written to your settings.** TrayTray never changes the Windows setting itself. Pausing or exiting puts the native taskbar back.
+
+This works even if you don't move the tray to another monitor. It needs **Show my taskbar on all displays** turned on.

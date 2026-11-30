@@ -16,6 +16,7 @@ struct Config {
   bool hidePrimaryTray = false;
   bool showAll = false;                   // "icons": {"showAll": ...}
   bool winAFollowsCursor = true;
+  bool pinsOnAllTaskbars = true;          // pinned apps on every taskbar
   bool symbolsAllowDownload = false;
   bool autostart = false;
   // Last known name/rect per monitor id, so configured-but-disconnected monitors can be shown.

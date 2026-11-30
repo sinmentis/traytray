@@ -18,7 +18,7 @@ constexpr wchar_t kShellStatusChangedName[] = L"Local\\TrayTray.ShellStatusChang
 // Held by traytray.exe for its lifetime (single instance).
 constexpr wchar_t kControllerMutexName[] = L"Local\\TrayTray.Controller";
 
-constexpr uint32_t kShellContractVersion = 1;
+constexpr uint32_t kShellContractVersion = 2;
 constexpr uint32_t kMaxMonitors = 16;
 constexpr uint32_t kMaxStatusSlots = 8;
 
@@ -49,6 +49,7 @@ struct ShellState {
     uint32_t monitorCount;
     ShellMonitor monitors[kMaxMonitors];
     wchar_t symbolCacheDir[MAX_PATH];  // where the controller placed resolved symbol caches
+    uint32_t pinsOnAllTaskbars;  // v2: pinned apps on every taskbar; window buttons keep the user's MMTaskbarMode
 };
 
 enum class HostKind : uint32_t { None = 0, Explorer = 1, ShellHost = 2 };
@@ -69,6 +70,7 @@ enum FeatureBits : uint32_t {
     FeatQuickSettings = 1u << 3, // ShellHost: ControlCenter redirect
     FeatWinA = 1u << 4,          // ShellHost: Win+A follows cursor
     FeatIme = 1u << 5,           // IME flyout/menu on acting monitor
+    FeatPinsAllTaskbars = 1u << 6,  // explorer: pinned apps shown on every taskbar
 };
 
 struct ShellStatusSlot {

@@ -82,6 +82,7 @@
   <data name="Feature_hidePrimary" xml:space="preserve"><value>hide primary tray</value></data>
   <data name="Feature_quickSettings" xml:space="preserve"><value>Quick Settings on acting monitor</value></data>
   <data name="Feature_winA" xml:space="preserve"><value>Win+A follows cursor</value></data>
+  <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>pinned apps on every taskbar</value></data>
   <data name="Count_Total" xml:space="preserve"><value>Icons</value></data>
   <data name="Count_Promoted" xml:space="preserve"><value>Always shown</value></data>
   <data name="Count_Hidden" xml:space="preserve"><value>Hidden</value></data>
@@ -109,6 +110,8 @@
   <data name="Autostart_Description" xml:space="preserve"><value>Start TrayTray when you sign in.</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A opens Quick Settings on the monitor under the cursor</value></data>
   <data name="WinA_Description" xml:space="preserve"><value>Used when that monitor shows a tray; otherwise the first monitor with a tray is used.</value></data>
+  <data name="Pins_Title" xml:space="preserve"><value>Show pinned apps on every taskbar</value></data>
+  <data name="Pins_Description" xml:space="preserve"><value>Window buttons still follow "When using multiple displays, show my taskbar apps on" in Windows Settings. Clicking a pin brings an app that is already running to the front; Shift+click opens a new window.</value></data>
   <data name="Symbols_Title" xml:space="preserve"><value>Allow downloading Windows symbols</value></data>
   <data name="Symbols_Description" xml:space="preserve"><value>After a Windows update, TrayTray may need matching symbol files to keep working. If allowed, TrayTray downloads them from Microsoft's public symbol server (msdl.microsoft.com). The request contains only the identity of Windows system files (name and build hash), no personal data. When off, only bundled symbols are used, and TrayTray falls back to the native layout after an unsupported update.</value></data>
   <data name="Limit_WinN" xml:space="preserve"><value>Win+N always opens the notification center on the primary monitor (a Windows limitation). Clicking the clock or bell on another monitor opens it there.</value></data>

@@ -461,6 +461,13 @@ S = {
         "Win+A sigue al cursor",
         "Win+A folgt dem Mauszeiger",
     ),
+    "Feature_pinsAllTaskbars": (
+        "pinned apps on every taskbar",
+        "所有任务栏显示固定应用",
+        "全タスクバーにピン留めアプリ",
+        "apps ancladas en todas las barras",
+        "angeheftete Apps auf jeder Taskleiste",
+    ),
 
     # Icons page
     "Count_Total": ("Icons", "图标总数", "アイコン数", "Iconos", "Symbole"),
@@ -569,6 +576,20 @@ S = {
         "そのモニターにトレイが表示されている場合に適用されます。それ以外はトレイがある最初のモニターで開きます。",
         "Se usa si ese monitor muestra una bandeja; de lo contrario se usa el primer monitor con bandeja.",
         "Gilt, wenn dieser Monitor einen Infobereich zeigt; sonst wird der erste Monitor mit Infobereich verwendet.",
+    ),
+    "Pins_Title": (
+        "Show pinned apps on every taskbar",
+        "在所有任务栏上显示固定的应用",
+        "すべてのタスクバーにピン留めしたアプリを表示する",
+        "Mostrar las aplicaciones ancladas en todas las barras de tareas",
+        "Angeheftete Apps auf jeder Taskleiste anzeigen",
+    ),
+    "Pins_Description": (
+        "Window buttons still follow \"When using multiple displays, show my taskbar apps on\" in Windows Settings. Clicking a pin brings an app that is already running to the front; Shift+click opens a new window.",
+        "窗口按钮仍遵循 Windows 设置中的“使用多个显示器时，任务栏应用显示在”。点击固定的应用时，若应用已在运行，则切换到其窗口；按住 Shift 点击可打开新窗口。",
+        "ウィンドウのボタンは Windows の設定「複数のディスプレイを使用する場合のタスクバー アプリの表示先」に従います。実行中のアプリのピンをクリックするとそのウィンドウが前面に表示されます。Shift キーを押しながらクリックすると新しいウィンドウを開きます。",
+        "Los botones de ventana siguen respetando «Al usar varias pantallas, mostrar las aplicaciones de la barra de tareas en» de Configuración de Windows. Al hacer clic en una aplicación anclada que ya se está ejecutando, su ventana pasa al frente; Mayús+clic abre una ventana nueva.",
+        "Fensterschaltflächen folgen weiterhin „Bei Verwendung mehrerer Anzeigen Taskleisten-Apps anzeigen auf“ in den Windows-Einstellungen. Ein Klick auf eine angeheftete App, die bereits läuft, holt ihr Fenster nach vorn; Umschalt+Klick öffnet ein neues Fenster.",
     ),
     "Symbols_Title": (
         "Allow downloading Windows symbols",

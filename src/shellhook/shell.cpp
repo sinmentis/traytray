@@ -165,6 +165,7 @@ Policy PolicyFrom(const ShellState& s) {
     Policy p;
     p.active = s.mode == ShellMode::Active;
     p.winAFollowsCursor = s.winAFollowsCursor != 0;
+    p.pinsOnAllTaskbars = s.pinsOnAllTaskbars != 0;  // independent of the tray layout mode; the controller gates it
     bool primaryShows = false;
     for (uint32_t i = 0; i < s.monitorCount && i < kMaxMonitors; i++) {
         p.monitors.push_back(s.monitors[i]);
@@ -215,8 +216,15 @@ bool g_anyApply;
 void PublishExplorerStatus() {
     std::lock_guard lock(g_statusMutex);
     Policy p = CurrentPolicy();
+    std::wstring pinsWhy;
+    PinsState pins = PinsCurrentState(&pinsWhy);
     if (!p.active) {
-        WriteSlot(HookState::Ok, 0, 1, false, L"native layout (mode Native)");
+        if (pins == PinsState::Unavailable) {
+            WriteSlot(HookState::Degraded, 0, 1, false, L"pinned apps on all taskbars unavailable: " + pinsWhy);
+        } else {
+            WriteSlot(HookState::Ok, pins == PinsState::Active ? FeatPinsAllTaskbars : 0, 1, false,
+                      L"native layout (mode Native)");
+        }
         return;
     }
     int copies = g_lastTrays - (g_lastPrimaryHidden ? 0 : 1);
@@ -228,6 +236,7 @@ void PublishExplorerStatus() {
     if (copies > 0) features |= FeatTrayCopy | FeatOverflow;
     if (g_lastPrimaryHidden) features |= FeatHidePrimary;
     if (g_imeInstalled && copies > 0) features |= FeatIme;
+    if (pins == PinsState::Active) features |= FeatPinsAllTaskbars;
     std::wstring reason;
     if (!g_anyApply) {
         reason = L"waiting for the first apply pass";
@@ -239,6 +248,8 @@ void PublishExplorerStatus() {
         reason = L"primary tray kept visible: no usable copied tray";
     } else if (!g_imeInstalled && copies > 0) {
         reason = L"IME flyout redirect unavailable";
+    } else if (pins == PinsState::Unavailable) {
+        reason = L"pinned apps on all taskbars unavailable: " + pinsWhy;
     }
     std::wstring sym = LastSymbolProblem();
     if (reason.empty() && !sym.empty()) reason = sym;
@@ -301,6 +312,8 @@ bool WaitForQuiescence() {
 
 [[noreturn]] void Unload(HookState finalState, const std::wstring& reason, bool hooksTouched) {
     bool safe = true;
+    // Give taskbar.dll the real MMTaskbarMode back (and let it rebuild natively) while the hooks still exist.
+    if (g_host == HostKind::Explorer) PinsShutdown();
     if (hooksTouched) {
         RemoveAllHooks();
         RemoveRemainingSubclasses();
@@ -322,8 +335,10 @@ void RunExplorer(const ShellState& initial) {
         std::wstring why = LastSymbolProblem();
         Unload(HookState::Refused, why.empty() ? L"taskbar hook init failed" : why, true);
     }
+    bool pinsAvailable = PinsInit();  // optional: only this feature is lost when it fails
     if (!Wh_ApplyHookOperations()) Unload(HookState::Refused, L"Detours could not install the taskbar hooks", true);
     g_imeInstalled = InitIme();
+    TT_LOG(L"pinned apps on all taskbars %s", pinsAvailable ? L"available" : L"unavailable");
 
     Policy current = PolicyFrom(initial);
     bool applied = false;
@@ -334,6 +349,7 @@ void RunExplorer(const ShellState& initial) {
     } else {
         TtEnterNativeMode(false);
     }
+    PinsSetActive(current.pinsOnAllTaskbars);
     PublishExplorerStatus();
     TT_LOG(L"running (mode %s)", current.active ? L"active" : L"native");
 
@@ -368,7 +384,9 @@ void RunExplorer(const ShellState& initial) {
         Policy next = PolicyFrom(s);
         bool same = SamePolicy(next, current);
         SetPolicy(s);
+        PinsSetActive(next.pinsOnAllTaskbars);
         if (same) {
+            current = next;
             PublishExplorerStatus();
             continue;
         }
@@ -397,6 +415,7 @@ void RunExplorer(const ShellState& initial) {
     TT_LOG(L"stopping: %s", why.c_str());
     WriteSlot(HookState::Unloading, 0, 1, false, why);
     SetImeActive(false);
+    PinsShutdown();
     if (current.active) Wh_ModBeforeUninit();
     Unload(HookState::Unloading, L"unloaded: " + why + L"; native layout restored", true);
 }

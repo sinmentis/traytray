@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-11-30
+
+### Added
+- Pinned apps on every taskbar (on by default, **Settings > Show pinned apps on every taskbar**). Window buttons keep following Windows' "Show my taskbar apps on" setting, and clicking a pin of an app running on another monitor brings its window to the front. Works with or without a copied tray. Based on the MIT-licensed Windhawk mod *Independent taskbar per monitor* by 2ndSky95.
+
+### Changed
+- Shell contract version 2 (`ShellState.pinsOnAllTaskbars`, `FeatPinsAllTaskbars`); `getSettings`/`setSettings` accept `pinsOnAllTaskbars`.
+- The shell component now also loads when only pinned apps on every taskbar is wanted (native tray layout).
+- A local symbol cache copied from an older, smaller bundle is replaced by the newer bundled cache, so updates can add symbol names.
+
 ## [2.3.0] - 2026-11-30
 
 ### Added

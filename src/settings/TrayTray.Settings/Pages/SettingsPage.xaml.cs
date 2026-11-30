@@ -8,7 +8,7 @@ namespace TrayTray.Settings.Pages;
 public sealed partial class SettingsPage : UserControl
 {
     private readonly ControllerService _svc;
-    private readonly ToggleSwitch _enabled, _autostart, _winA, _symbols;
+    private readonly ToggleSwitch _enabled, _autostart, _winA, _pins, _symbols;
     private readonly Button _restoreNative;
     private readonly TextBlock _controllerVersion = Ui.Text("", "DescriptionStyle");
     private readonly StackPanel _updatePanel = new() { Spacing = 8, Margin = new Thickness(0, 4, 0, 4), Visibility = Visibility.Collapsed };
@@ -47,6 +47,7 @@ public sealed partial class SettingsPage : UserControl
 
         _autostart = AddSetting("Autostart", "\uE7E8", (s, on) => s with { Autostart = on });
         _winA = AddSetting("WinA", "\uE7F4", (s, on) => s with { WinAFollowsCursor = on });
+        _pins = AddSetting("Pins", "\uE718", (s, on) => s with { PinsOnAllTaskbars = on });
         _symbols = AddSetting("Symbols", "\uE896", (s, on) => s with { SymbolsAllowDownload = on });
 
         foreach (var key in new[] { "Limit_WinN", "Limit_LegacyMenus", "Limit_PerMonitorIcons", "Limit_SystemIcons", "Limit_Updates" })
@@ -169,7 +170,7 @@ public sealed partial class SettingsPage : UserControl
             var next = apply(cur, sw.IsOn);
             if (next == cur) return;
             // One write at a time: each request carries the full settings object.
-            _autostart.IsEnabled = _winA.IsEnabled = _symbols.IsEnabled = false;
+            _autostart.IsEnabled = _winA.IsEnabled = _pins.IsEnabled = _symbols.IsEnabled = false;
             try { await _svc.SetSettings(next); }
             finally { RenderSettings(); }
         };
@@ -190,7 +191,8 @@ public sealed partial class SettingsPage : UserControl
         if (_svc.Settings is not { } s) return;
         _autostart.IsOn = s.Autostart;
         _winA.IsOn = s.WinAFollowsCursor;
+        _pins.IsOn = s.PinsOnAllTaskbars;
         _symbols.IsOn = s.SymbolsAllowDownload;
-        _autostart.IsEnabled = _winA.IsEnabled = _symbols.IsEnabled = true;
+        _autostart.IsEnabled = _winA.IsEnabled = _pins.IsEnabled = _symbols.IsEnabled = true;
     }
 }

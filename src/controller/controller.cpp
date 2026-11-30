@@ -121,6 +121,7 @@ class Controller {
   // state
   bool HooksWanted() const;
   ShellMode Mode() const;
+  bool PinsWanted() const;
   void RefreshMonitors();
   void WriteShellState();
   void Evaluate();
@@ -275,7 +276,7 @@ const char* HookStateName(HookState s) {
 json::Value FeatureNames(uint32_t mask) {
   static const std::pair<uint32_t, const char*> kNames[] = {
       {FeatTrayCopy, "trayCopy"}, {FeatHidePrimary, "hidePrimary"}, {FeatOverflow, "overflow"},
-      {FeatQuickSettings, "quickSettings"}, {FeatWinA, "winA"}, {FeatIme, "ime"}};
+      {FeatQuickSettings, "quickSettings"}, {FeatWinA, "winA"}, {FeatIme, "ime"}, {FeatPinsAllTaskbars, "pinsAllTaskbars"}};
   json::Value a = json::Value::MakeArray();
   for (const auto& [bit, name] : kNames)
     if (mask & bit) a.Push(name);
@@ -349,8 +350,13 @@ bool SetAutostart(bool on) {
 // ---------------------------------------------------------------- state
 
 bool Controller::HooksWanted() const {
-  return cfg_.enabled && !tripped_ && !layout_.native && !SentinelExists() &&
+  return cfg_.enabled && !tripped_ && (!layout_.native || cfg_.pinsOnAllTaskbars) && !SentinelExists() &&
          GetFileAttributesW(shellDll_.c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+// Pinned apps on every taskbar do not depend on the tray layout (mode Native still allows them).
+bool Controller::PinsWanted() const {
+  return cfg_.enabled && !tripped_ && cfg_.pinsOnAllTaskbars && !SentinelExists();
 }
 
 ShellMode Controller::Mode() const {
@@ -397,6 +403,7 @@ void Controller::WriteShellState() {
   s.mode = Mode();
   s.hidePrimaryTray = cfg_.hidePrimaryTray ? 1 : 0;
   s.winAFollowsCursor = cfg_.winAFollowsCursor ? 1 : 0;
+  s.pinsOnAllTaskbars = PinsWanted() ? 1 : 0;
   for (size_t i = 0; i < monitors_.size() && i < kMaxMonitors; ++i) {
     ShellMonitor& m = s.monitors[s.monitorCount++];
     m.rect = monitors_[i].rect;
@@ -843,6 +850,7 @@ json::Value Controller::SettingsJson() {
   json::Value s = json::Value::MakeObject();
   s["autostart"] = AutostartEnabled();
   s["winAFollowsCursor"] = cfg_.winAFollowsCursor;
+  s["pinsOnAllTaskbars"] = cfg_.pinsOnAllTaskbars;
   s["symbolsAllowDownload"] = cfg_.symbolsAllowDownload;
   return s;
 }
@@ -1062,17 +1070,20 @@ json::Value Controller::Dispatch(const IpcRequest& r, std::string* code, std::st
   if (r.method == "setSettings") {
     const json::Value* a = p.Find("autostart");
     const json::Value* w = p.Find("winAFollowsCursor");
+    const json::Value* pins = p.Find("pinsOnAllTaskbars");
     const json::Value* d = p.Find("symbolsAllowDownload");
-    if ((a && !a->IsBool()) || (w && !w->IsBool()) || (d && !d->IsBool()))
-      return bad("expected booleans {autostart, winAFollowsCursor, symbolsAllowDownload}");
+    if ((a && !a->IsBool()) || (w && !w->IsBool()) || (pins && !pins->IsBool()) || (d && !d->IsBool()))
+      return bad("expected booleans {autostart, winAFollowsCursor, pinsOnAllTaskbars, symbolsAllowDownload}");
     if (a) {
       cfg_.autostart = a->AsBool();
       SetAutostart(cfg_.autostart);
     }
     if (w) cfg_.winAFollowsCursor = w->AsBool();
+    if (pins) cfg_.pinsOnAllTaskbars = pins->AsBool();
     if (d) cfg_.symbolsAllowDownload = d->AsBool();
     SaveConfig();
     WriteShellState();
+    if (pins) Evaluate();  // pins alone may now need (or no longer need) the shell component
     json::Value s = SettingsJson();
     ipc_.Broadcast(NotificationLine("settingsChanged", s));
     return s;

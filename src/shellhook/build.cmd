@@ -24,11 +24,11 @@ cl /nologo /MP /c /O1 /MT /W3 /Zi /FS /Gy /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0
 
 set CFLAGS=/nologo /MP /c /std:c++20 /O2 /MT /EHsc /W3 /Zi /FS /Gy /bigobj /permissive- /Zc:preprocessor /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I"%D%" /Fo"%OBJ%\\" /Fd"%OBJ%\\"
 rc /nologo /I"%ROOT%\src\common" /I"%ROOT%\build\gen" /fo"%OBJ%\traytray_shell.res" "%S%\traytray_shell.rc" || goto :fail
-cl %CFLAGS% "%S%\shell.cpp" "%S%\hooks.cpp" "%S%\multi_tray_mod.cpp" "%S%\shellhost_qs.cpp" "%S%\ime.cpp" "%ROOT%\src\common\tt_common.cpp" || goto :fail
+cl %CFLAGS% "%S%\shell.cpp" "%S%\hooks.cpp" "%S%\multi_tray_mod.cpp" "%S%\pins_mod.cpp" "%S%\shellhost_qs.cpp" "%S%\ime.cpp" "%ROOT%\src\common\tt_common.cpp" || goto :fail
 link /nologo /DLL /DEBUG /OPT:REF /OPT:ICF /PDB:"%OBJ%\traytray_shell.pdb" /OUT:"%OUT%\traytray_shell.dll" ^
-  "%OBJ%\shell.obj" "%OBJ%\hooks.obj" "%OBJ%\multi_tray_mod.obj" "%OBJ%\shellhost_qs.obj" "%OBJ%\ime.obj" "%OBJ%\tt_common.obj" ^
+  "%OBJ%\shell.obj" "%OBJ%\hooks.obj" "%OBJ%\multi_tray_mod.obj" "%OBJ%\pins_mod.obj" "%OBJ%\shellhost_qs.obj" "%OBJ%\ime.obj" "%OBJ%\tt_common.obj" ^
   "%OBJ%\detours\detours.obj" "%OBJ%\detours\disasm.obj" "%OBJ%\detours\modules.obj" "%OBJ%\traytray_shell.res" ^
-  user32.lib gdi32.lib comctl32.lib shell32.lib ole32.lib oleaut32.lib runtimeobject.lib version.lib advapi32.lib shcore.lib || goto :fail
+  user32.lib gdi32.lib comctl32.lib shell32.lib ole32.lib oleaut32.lib runtimeobject.lib propsys.lib version.lib advapi32.lib shcore.lib || goto :fail
 if /i "%~1"=="dll" goto :ok
 
 cl /nologo /std:c++20 /O1 /MT /EHsc /W3 /utf-8 /Zi /FS /DUNICODE /D_UNICODE /DNOMINMAX /Fo"%OBJ%\\" /Fd"%OBJ%\\" ^

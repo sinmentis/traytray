@@ -725,6 +725,7 @@ int Child(const std::wstring& role, const std::wstring& dll) {
         Check(!has("symbol cache missing") && !has("REQUIRED symbol") && !has("optional symbol"), L"no missing/rejected symbols in the DLL log");
         if (role == L"explorer") {
             Check(has("resolved 10 symbols for taskbar.dll_"), L"taskbar.dll: 10/10 resolved");
+            Check(has("resolved 28 symbols for taskbar.dll_"), L"taskbar.dll pins: 28/28 resolved");
             Check(has("resolved 6 symbols for systemtray.dll_"), L"SystemTray.dll: 6/6 resolved");
         } else {
             Check(has("Quick Settings hooks installed (controlcenter.dll_"), L"ControlCenter.dll: 4/4 resolved");

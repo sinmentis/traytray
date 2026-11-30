@@ -5,7 +5,7 @@ TrayTray has three components:
 | Component | Path | Language | Lifetime |
 |---|---|---|---|
 | `traytray.exe` | `src/controller` | C++20, Win32 | Resident, single instance per session |
-| `traytray_shell.dll` | `src/shellhook` | C++20, C++/WinRT, Detours | Loaded into `explorer.exe` and `ShellHost.exe` while TrayTray is active |
+| `traytray_shell.dll` | `src/shellhook` | C++20, C++/WinRT, Detours | Loaded into `explorer.exe` and `ShellHost.exe` while TrayTray is active (tray layout or pinned apps on every taskbar) |
 | `TrayTray.Settings.exe` | `src/settings` | C# .NET 10, WinUI 3 (Native AOT) | Started on demand; exits when closed |
 
 ```
@@ -33,19 +33,21 @@ TrayTray.Settings.exe  --named pipe (JSON)-->  traytray.exe  --shared memory--> 
   - restoring removes only ledger entries the user has not touched since.
 - **Symbols.** The hooks need private symbols from shell binaries. Caches are resolved out of process in this order:
   1. the local cache in `%LOCALAPPDATA%\TrayTray\symbols`;
-  2. bundled caches in `<exe dir>\symbols`;
+  2. bundled caches in `<exe dir>\symbols` (also replace a local cache that is smaller than the bundled one for the same image, so an update can add names);
   3. optionally, downloads from `msdl.microsoft.com`. This is off by default; the request contains only file identities.
-- **IPC.** Pipe `\\.\pipe\TrayTray.Control.<SessionId>`, current-user ACL, one JSON object per line. Methods include `getState`, `setLayout`, `getIcons`, `setIconPromoted`, `setShowAll`, `restoreIconPreferences`, `setEnabled`, `restoreNative`, `identifyMonitors`, `getSettings`/`setSettings`, `getUpdateStatus`/`checkUpdate`/`installUpdate` (see [Updates](#updates)), and `subscribe`. Notifications: `stateChanged`, `iconsChanged`, `settingsChanged`, `updateStatus`.
+- **IPC.** Pipe `\\.\pipe\TrayTray.Control.<SessionId>`, current-user ACL, one JSON object per line. Methods include `getState`, `setLayout`, `getIcons`, `setIconPromoted`, `setShowAll`, `restoreIconPreferences`, `setEnabled`, `restoreNative`, `identifyMonitors`, `getSettings`/`setSettings` (`autostart`, `winAFollowsCursor`, `pinsOnAllTaskbars`, `symbolsAllowDownload`), `getUpdateStatus`/`checkUpdate`/`installUpdate` (see [Updates](#updates)), and `subscribe`. Notifications: `stateChanged`, `iconsChanged`, `settingsChanged`, `updateStatus`.
+- **Injection gate.** Hooks are loaded while TrayTray is enabled (not paused, crash breaker not tripped, no sentinel) and either the tray layout differs from native or `pinsOnAllTaskbars` is on. A native tray layout with pins on runs the DLL in mode `Native` with only the pins feature active.
 
 ## traytray_shell.dll
 
 - **In `explorer.exe`:**
   - Copies the notification area onto the selected taskbars, based on the MIT-licensed *Taskbar multi-tray* mod. The copy shares the primary tray's XAML bindings, so icons, tooltips, menus and live updates come from Windows itself.
   - Hides the primary tray in place without moving the taskbar.
+  - **Pinned apps on every taskbar** (`pins_mod.cpp`, a reduced port of the MIT-licensed *Independent taskbar per monitor* mod). While on, `RegGetValueW` calls from `taskbar.dll` read `MMTaskbarMode` as `0` (All taskbars); nothing is written. Window buttons are then filtered back (`CTaskListWnd::IsTaskAllowed`, `_TaskCreated`, a deferred prune, and a re-sync when a window changes monitors) to match the user's real value: `2` → only on the window's monitor, `1` → also on the primary. Clicking a pin of an app running elsewhere brings its window to the front (`CTaskBand::Launch`). Turning it on or off broadcasts `WM_SETTINGCHANGE "TraySettings"` to Explorer's windows so the taskbars rebuild their buttons. It has its own symbol group: if one name is missing, only this feature is off.
 - **In `ShellHost.exe`:** redirects Quick Settings to the monitor the user acted on, and Win+A to the monitor under the cursor.
 - **IME switcher:** language-icon clicks are forwarded to `traytray.exe`, which opens the switcher anchored on the clicked monitor.
 - **State:** read from `Local\TrayTray.ShellState`. Each instance reports real state in `Local\TrayTray.ShellStatus` (`ok`/`degraded`/`refused` + reason). The UI shows that state, not the requested one.
-- **Self-unload.** The DLL restores the native UI and unloads itself with `FreeLibraryAndExitThread` when any of these occurs:
+- **Self-unload.** The DLL turns off pinned apps on every taskbar (so `taskbar.dll` reads the real `MMTaskbarMode` again), restores the native UI, and unloads itself with `FreeLibraryAndExitThread` when any of these occurs:
   - the kill switch `Local\TrayTray.KillSwitch` is signaled;
   - the controller process exits;
   - `%LOCALAPPDATA%\TrayTray\disable` exists;

@@ -24,6 +24,7 @@ struct Policy {
     bool active = false;
     bool hidePrimaryTray = false;  // request, already combined with the primary's MonShowTray flag
     bool winAFollowsCursor = false;
+    bool pinsOnAllTaskbars = false;  // also in mode Native: independent of the tray layout
     std::vector<tt::ShellMonitor> monitors;
 };
 Policy CurrentPolicy();
@@ -86,3 +87,14 @@ bool QuickSettingsLive();
 // Ported mod entry points / TRAYTRAY additions (multi_tray_mod.cpp)
 void TtEnterNativeMode(bool anythingApplied);
 void TtLeaveNativeMode();
+
+// Pins on every taskbar (pins_mod.cpp), explorer only. Init queues the hooks (applied with the tray copy's in one
+// transaction); a false return only disables this feature. SetActive is idempotent and may block on the taskbar
+// thread. Shutdown must run before the hooks are removed.
+namespace tt::shell {
+enum class PinsState { Off, Unavailable, NotNeeded, Active };
+bool PinsInit();
+void PinsSetActive(bool on);
+void PinsShutdown();
+PinsState PinsCurrentState(std::wstring* reason);
+}  // namespace tt::shell

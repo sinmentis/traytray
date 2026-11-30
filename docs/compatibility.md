@@ -29,6 +29,9 @@ TrayTray hooks private parts of the Windows shell. After a Windows update, it ch
 | Monitor disconnect / reconnect | Best effort; verified on one setup |
 | Sleep / resume | Best effort; not verified |
 | Dragging icons in/out of overflow on a copied tray | Not verified |
+| Pinned apps on every taskbar (window buttons per `MMTaskbarMode`) | Works with "Taskbar where window is open" (`2`), with or without a copied tray; turns on/off live |
+| Pinned apps: "Main taskbar and taskbar where window is open" (`1`), Explorer restart, monitor hot-plug | Not verified |
+| Pinned apps: clicking a pin brings the running app's window to the front | Not verified |
 
 ## Known limitations
 
@@ -36,6 +39,7 @@ TrayTray hooks private parts of the Windows shell. After a Windows update, it ch
 - **Older tray apps:** apps that use the legacy notify-icon API (`NOTIFYICON_VERSION` < 4) place their context menu at the mouse cursor. Real clicks are unaffected; keyboard invocation can open the menu on another monitor.
 - **Restoring icon preferences:** when "Restore Windows icon preferences" hides icons that "Show all" had shown, Windows records them as hidden by the user. Turning "Show all" on again will not re-show them; switch them on individually.
 - **Shared icon settings:** icon visibility is the same for every monitor. Per-monitor icon rules are out of scope.
+- **Pinned apps are the same on every taskbar.** Per-monitor pin lists are out of scope. Other taskbar mods that filter task buttons (for example Windhawk's *Independent taskbar per monitor*) conflict with this feature; turn one of them off.
 
 ## Resource use (measured on the tested build)
 
