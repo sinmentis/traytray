@@ -120,4 +120,21 @@
   <data name="About_License" xml:space="preserve"><value>Open source under the MIT License.</value></data>
   <data name="About_ThirdParty" xml:space="preserve"><value>Third-party components: Microsoft Detours (MIT), taskbar-multi-tray (MIT), Windows App SDK (MIT), .NET (MIT).</value></data>
   <data name="About_Emergency" xml:space="preserve"><value>If the taskbar ever misbehaves, press Ctrl+Alt+Shift+F12, run "traytray.exe --restore", or restart Explorer.</value></data>
+  <data name="Update_Check" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="Update_Install" xml:space="preserve"><value>Update to {0}</value></data>
+  <data name="Update_ReleaseNotes" xml:space="preserve"><value>Release notes</value></data>
+  <data name="Update_Idle" xml:space="preserve"><value>TrayTray checks GitHub for a new version only when you ask.</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>Checking for updates...</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>You have the latest version ({0}).</value></data>
+  <data name="Update_Available" xml:space="preserve"><value>TrayTray {0} is available. You have {1}. Updating closes TrayTray, installs the new version and starts it again.</value></data>
+  <data name="Update_NeedsAdmin" xml:space="preserve"><value>Installing needs administrator permission.</value></data>
+  <data name="Update_Downloading" xml:space="preserve"><value>Downloading the update... {0}%</value></data>
+  <data name="Update_Preparing" xml:space="preserve"><value>Preparing the update...</value></data>
+  <data name="Update_Installing" xml:space="preserve"><value>Installing the update. TrayTray restarts and this window closes.</value></data>
+  <data name="UpdateErr_Network" xml:space="preserve"><value>Could not reach GitHub. Check your internet connection and try again.</value></data>
+  <data name="UpdateErr_NoRelease" xml:space="preserve"><value>No compatible TrayTray release was found on GitHub.</value></data>
+  <data name="UpdateErr_Checksum" xml:space="preserve"><value>The download did not match its published SHA-256 checksum and was discarded.</value></data>
+  <data name="UpdateErr_Package" xml:space="preserve"><value>The downloaded package is damaged or incomplete.</value></data>
+  <data name="UpdateErr_ElevationCancelled" xml:space="preserve"><value>The update was cancelled at the administrator prompt.</value></data>
+  <data name="UpdateErr_Failed" xml:space="preserve"><value>The update failed: {0}</value></data>
 </root>

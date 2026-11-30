@@ -120,4 +120,21 @@
   <data name="About_License" xml:space="preserve"><value>Open Source unter der MIT-Lizenz.</value></data>
   <data name="About_ThirdParty" xml:space="preserve"><value>Drittanbieter-Komponenten: Microsoft Detours (MIT), taskbar-multi-tray (MIT), Windows App SDK (MIT), .NET (MIT).</value></data>
   <data name="About_Emergency" xml:space="preserve"><value>Falls sich die Taskleiste unerwartet verhält, drücken Sie Strg+Alt+Umschalt+F12, führen Sie "traytray.exe --restore" aus oder starten Sie den Explorer neu.</value></data>
+  <data name="Update_Check" xml:space="preserve"><value>Nach Updates suchen</value></data>
+  <data name="Update_Install" xml:space="preserve"><value>Auf {0} aktualisieren</value></data>
+  <data name="Update_ReleaseNotes" xml:space="preserve"><value>Versionshinweise</value></data>
+  <data name="Update_Idle" xml:space="preserve"><value>TrayTray sucht nur auf Ihre Anfrage hin auf GitHub nach einer neuen Version.</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>Suche nach Updates...</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>Sie haben die neueste Version ({0}).</value></data>
+  <data name="Update_Available" xml:space="preserve"><value>TrayTray {0} ist verfügbar. Sie haben {1}. Beim Aktualisieren wird TrayTray beendet, die neue Version installiert und neu gestartet.</value></data>
+  <data name="Update_NeedsAdmin" xml:space="preserve"><value>Die Installation erfordert Administratorrechte.</value></data>
+  <data name="Update_Downloading" xml:space="preserve"><value>Update wird heruntergeladen... {0} %</value></data>
+  <data name="Update_Preparing" xml:space="preserve"><value>Update wird vorbereitet...</value></data>
+  <data name="Update_Installing" xml:space="preserve"><value>Update wird installiert. TrayTray startet neu und dieses Fenster wird geschlossen.</value></data>
+  <data name="UpdateErr_Network" xml:space="preserve"><value>GitHub ist nicht erreichbar. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.</value></data>
+  <data name="UpdateErr_NoRelease" xml:space="preserve"><value>Auf GitHub wurde keine passende TrayTray-Version gefunden.</value></data>
+  <data name="UpdateErr_Checksum" xml:space="preserve"><value>Der Download stimmte nicht mit der veröffentlichten SHA-256-Prüfsumme überein und wurde verworfen.</value></data>
+  <data name="UpdateErr_Package" xml:space="preserve"><value>Das heruntergeladene Paket ist beschädigt oder unvollständig.</value></data>
+  <data name="UpdateErr_ElevationCancelled" xml:space="preserve"><value>Das Update wurde bei der Administratorabfrage abgebrochen.</value></data>
+  <data name="UpdateErr_Failed" xml:space="preserve"><value>Das Update ist fehlgeschlagen: {0}</value></data>
 </root>

@@ -14,11 +14,13 @@ public sealed class ControllerService
     public ControllerState? State { get; private set; }
     public IconList? Icons { get; private set; }
     public AppSettings? Settings { get; private set; }
+    public UpdateStatus? Update { get; private set; }
     public ConnectionStatus Status => _client.Status;
 
     public event Action? StateUpdated;
     public event Action? IconsUpdated;
     public event Action? SettingsUpdated;
+    public event Action? UpdateStatusUpdated;
     public event Action<ConnectionStatus>? StatusChanged;
     /// <summary>A request failed; the argument is a user-facing message.</summary>
     public event Action<string>? Error;
@@ -45,6 +47,9 @@ public sealed class ControllerService
             ApplySettings(await _client.CallAsync("getSettings"));
         }
         catch (ControllerException ex) { Report(ex); }
+        // Controllers without the updater report method_not_found; the update card then stays hidden.
+        try { ApplyUpdate(await _client.CallAsync("getUpdateStatus")); }
+        catch (ControllerException) { }
     }
 
     private async void OnNotification(string method, JsonNode? p)
@@ -61,6 +66,9 @@ public sealed class ControllerService
                     break;
                 case "settingsChanged":
                     ApplySettings(p?["autostart"] is not null ? p : await _client.CallAsync("getSettings"));
+                    break;
+                case "updateStatus":
+                    ApplyUpdate(p);
                     break;
             }
         }
@@ -87,6 +95,20 @@ public sealed class ControllerService
         IconsCall("setIconPromoted", new JsonObject { ["id"] = id, ["promoted"] = promoted });
     public Task SetShowAll(bool enabled) => IconsCall("setShowAll", new JsonObject { ["enabled"] = enabled });
     public Task RestoreIconPreferences() => IconsCall("restoreIconPreferences");
+
+    public Task CheckForUpdates() => UpdateCall("checkUpdate");
+    public Task InstallUpdate() => UpdateCall("installUpdate");
+
+    private async Task UpdateCall(string method)
+    {
+        try { ApplyUpdate(await _client.CallAsync(method)); }
+        catch (ControllerException ex)
+        {
+            Report(ex);
+            try { ApplyUpdate(await _client.CallAsync("getUpdateStatus")); }
+            catch (ControllerException) { UpdateStatusUpdated?.Invoke(); }
+        }
+    }
 
     public async Task SetSettings(AppSettings settings)
     {
@@ -147,6 +169,13 @@ public sealed class ControllerService
     }
 
     private void ApplySettings(JsonNode? n) { Settings = AppSettings.Parse(n); SettingsUpdated?.Invoke(); }
+
+    private void ApplyUpdate(JsonNode? n)
+    {
+        if (n?["state"] is null) return;
+        Update = UpdateStatus.Parse(n);
+        UpdateStatusUpdated?.Invoke();
+    }
 
     private void Report(ControllerException ex)
     {

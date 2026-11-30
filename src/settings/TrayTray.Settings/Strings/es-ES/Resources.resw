@@ -120,4 +120,21 @@
   <data name="About_License" xml:space="preserve"><value>Código abierto bajo la licencia MIT.</value></data>
   <data name="About_ThirdParty" xml:space="preserve"><value>Componentes de terceros: Microsoft Detours (MIT), taskbar-multi-tray (MIT), Windows App SDK (MIT), .NET (MIT).</value></data>
   <data name="About_Emergency" xml:space="preserve"><value>Si la barra de tareas falla, pulsa Ctrl+Alt+Shift+F12, ejecuta "traytray.exe --restore" o reinicia el Explorador.</value></data>
+  <data name="Update_Check" xml:space="preserve"><value>Buscar actualizaciones</value></data>
+  <data name="Update_Install" xml:space="preserve"><value>Actualizar a {0}</value></data>
+  <data name="Update_ReleaseNotes" xml:space="preserve"><value>Notas de la versión</value></data>
+  <data name="Update_Idle" xml:space="preserve"><value>TrayTray solo busca una versión nueva en GitHub cuando se lo pides.</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>Buscando actualizaciones...</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>Tienes la versión más reciente ({0}).</value></data>
+  <data name="Update_Available" xml:space="preserve"><value>TrayTray {0} está disponible. Tienes la {1}. Al actualizar, TrayTray se cierra, instala la versión nueva y se vuelve a iniciar.</value></data>
+  <data name="Update_NeedsAdmin" xml:space="preserve"><value>La instalación requiere permiso de administrador.</value></data>
+  <data name="Update_Downloading" xml:space="preserve"><value>Descargando la actualización... {0}%</value></data>
+  <data name="Update_Preparing" xml:space="preserve"><value>Preparando la actualización...</value></data>
+  <data name="Update_Installing" xml:space="preserve"><value>Instalando la actualización. TrayTray se reiniciará y esta ventana se cerrará.</value></data>
+  <data name="UpdateErr_Network" xml:space="preserve"><value>No se pudo conectar con GitHub. Comprueba la conexión a Internet e inténtalo de nuevo.</value></data>
+  <data name="UpdateErr_NoRelease" xml:space="preserve"><value>No se encontró ninguna versión compatible de TrayTray en GitHub.</value></data>
+  <data name="UpdateErr_Checksum" xml:space="preserve"><value>La descarga no coincidía con su suma SHA-256 publicada y se descartó.</value></data>
+  <data name="UpdateErr_Package" xml:space="preserve"><value>El paquete descargado está dañado o incompleto.</value></data>
+  <data name="UpdateErr_ElevationCancelled" xml:space="preserve"><value>La actualización se canceló en la solicitud de administrador.</value></data>
+  <data name="UpdateErr_Failed" xml:space="preserve"><value>La actualización falló: {0}</value></data>
 </root>

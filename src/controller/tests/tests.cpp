@@ -8,6 +8,7 @@
 #include "../ipc.h"
 #include "../json.h"
 #include "../layout.h"
+#include "../update.h"
 
 using namespace tt;
 
@@ -194,6 +195,56 @@ static void TestInjectionGate() {
   CHECK(starts == 1);
 }
 
+static int Cmp(const char* a, const char* b) {
+  update::Version va, vb;
+  if (!update::ParseVersion(a, &va) || !update::ParseVersion(b, &vb)) return 99;
+  return update::Compare(va, vb);
+}
+
+static void TestUpdate() {
+  update::Version v;
+  CHECK(update::ParseVersion("v2.3.0+20261130.abc", &v) && v.major == 2 && v.minor == 3 && v.patch == 0 && v.pre.empty());
+  CHECK(!update::ParseVersion("2.3", &v) && !update::ParseVersion("2.3.0.1", &v) && !update::ParseVersion("2.03.0", &v));
+  CHECK(!update::ParseVersion("2.3.0-", &v) && !update::ParseVersion("", &v));
+  CHECK(Cmp("2.10.0", "2.9.9") > 0);
+  CHECK(Cmp("2.3.0", "v2.3.0+build") == 0);
+  CHECK(Cmp("2.4.0-beta.1", "2.4.0") < 0);
+  CHECK(Cmp("2.4.0-beta.2", "2.4.0-beta.10") < 0);
+  CHECK(Cmp("2.4.0-alpha", "2.4.0-alpha.1") < 0);
+  CHECK(Cmp("2.4.0-1", "2.4.0-alpha") < 0);
+
+  const char* prefix = update::kAssetUrlPrefix;
+  std::string ok =
+      R"({"tag_name":"v2.4.0","html_url":"https://github.com/sinmentis/traytray/releases/tag/v2.4.0","draft":false,
+          "prerelease":false,"assets":[
+          {"name":"TrayTray-2.4.0-win-x64-symbols.zip","browser_download_url":"https://github.com/sinmentis/traytray/releases/download/v2.4.0/TrayTray-2.4.0-win-x64-symbols.zip"},
+          {"name":"TrayTray-2.4.0-win-x64.zip","browser_download_url":"https://github.com/sinmentis/traytray/releases/download/v2.4.0/TrayTray-2.4.0-win-x64.zip"},
+          {"name":"SHA256SUMS.txt","browser_download_url":"https://github.com/sinmentis/traytray/releases/download/v2.4.0/SHA256SUMS.txt"}]})";
+  update::Release r;
+  std::string err;
+  CHECK(update::ParseRelease(ok, prefix, &r, &err));
+  CHECK(r.version == "2.4.0" && r.zipName == "TrayTray-2.4.0-win-x64.zip");
+  CHECK(r.zipUrl.find("TrayTray-2.4.0-win-x64.zip") != std::string::npos && r.sumsUrl.find("SHA256SUMS") != std::string::npos);
+  CHECK(r.notesUrl.find("/tag/v2.4.0") != std::string::npos);
+  // Assets hosted anywhere else are ignored.
+  std::string foreign = ok;
+  for (size_t p; (p = foreign.find("github.com/sinmentis")) != std::string::npos;) foreign.replace(p, 20, "evil.example/sinmen");
+  CHECK(!update::ParseRelease(foreign, prefix, &r, &err));
+  std::string pre = ok;
+  pre.replace(pre.find("\"prerelease\":false"), 18, "\"prerelease\":true ");
+  CHECK(!update::ParseRelease(pre, prefix, &r, &err));
+  CHECK(!update::ParseRelease("not json", prefix, &r, &err) && !err.empty());
+
+  std::string sums =
+      "0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789abcdef  TrayTray-2.4.0-win-x64.zip\r\n"
+      "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210  TrayTray-2.4.0-win-x64-symbols.zip\n";
+  std::string hex;
+  CHECK(update::FindChecksum(sums, "TrayTray-2.4.0-win-x64.zip", &hex) &&
+        hex == "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+  CHECK(update::FindChecksum(sums, "TrayTray-2.4.0-win-x64-symbols.zip", &hex) && hex[0] == 'f');
+  CHECK(!update::FindChecksum(sums, "TrayTray-2.4.0-win-x64", &hex));
+}
+
 int main() {
   TestLayout();
   TestShowAllAndRestore();
@@ -201,6 +252,7 @@ int main() {
   TestJson();
   TestIpcParsing();
   TestInjectionGate();
+  TestUpdate();
   printf("%d/%d checks passed\n", g_checks - g_failed, g_checks);
   return g_failed ? 1 : 0;
 }

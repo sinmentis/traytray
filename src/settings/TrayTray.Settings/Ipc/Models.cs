@@ -107,3 +107,15 @@ public sealed record AppSettings(bool Autostart, bool WinAFollowsCursor, bool Sy
         ["symbolsAllowDownload"] = SymbolsAllowDownload,
     };
 }
+
+/// <summary>"updateStatus" payload. State: idle, checking, upToDate, available, downloading, installing, error.</summary>
+public sealed record UpdateStatus(
+    string State, string Current, string Latest, string NotesUrl, int Progress,
+    string Error, string Detail, bool NeedsElevation)
+{
+    public static UpdateStatus Parse(JsonNode? n) => new(
+        ControllerState.Str(n?["state"]) is { Length: > 0 } s ? s : "idle",
+        ControllerState.Str(n?["current"]), ControllerState.Str(n?["latest"]), ControllerState.Str(n?["notesUrl"]),
+        ControllerState.Int(n?["progress"], -1), ControllerState.Str(n?["error"]), ControllerState.Str(n?["detail"]),
+        ControllerState.Bool(n?["needsElevation"]));
+}

@@ -160,7 +160,8 @@ sealed class Mock
     async Task Broadcast(string what)
     {
         JsonNode payload;
-        lock (_g) payload = what == "stateChanged" ? State() : what == "iconsChanged" ? IconsResult() : SettingsResult();
+        lock (_g) payload = what == "stateChanged" ? State() : what == "iconsChanged" ? IconsResult()
+            : what == "updateStatus" ? UpdateResult() : SettingsResult();
         List<Conn> targets;
         lock (_g) targets = _conns.Where(c => c.Subscribed).ToList();
         foreach (var c in targets)
@@ -226,6 +227,17 @@ sealed class Mock
                     _symbols = p["symbolsAllowDownload"]?.GetValue<bool>() ?? _symbols;
                     return (SettingsResult(), ["settingsChanged"]);
                 case "_mock": return MockAction(p);
+                case "getUpdateStatus": return (UpdateResult(), []);
+                case "checkUpdate":
+                    if (_updState is "checking" or "downloading" or "installing") return (UpdateResult(), []);
+                    _updState = "checking"; _updError = "";
+                    _ = SimulateUpdate(false);
+                    return (UpdateResult(), []);
+                case "installUpdate":
+                    if (_updState != "available") throw new MockError("failed", "no update is ready to install; check for updates first");
+                    _updState = "downloading"; _updProgress = 0; _updError = "";
+                    _ = SimulateUpdate(true);
+                    return (UpdateResult(), []);
                 default: throw new MockError("unknownMethod", $"Unknown method '{method}'.");
             }
         }
@@ -265,6 +277,10 @@ sealed class Mock
                 return (new JsonObject { ["id"] = icon.Id, ["state"] = icon.State }, ["iconsChanged"]);
             }
             case "rejectNextIconWrite": _rejectNextIcon = true; return (new JsonObject(), []);
+            case "update":
+                // Outcome of the next checkUpdate/installUpdate: available | upToDate | network | checksum | elevationCancelled
+                _updOutcome = p["outcome"]?.ToString() ?? "available";
+                return (new JsonObject(), []);
             case "failNext":
                 _failNext = (p["code"]?.ToString() ?? "applyFailed", p["message"]?.ToString() ?? "Simulated failure.");
                 return (new JsonObject(), []);
@@ -281,6 +297,54 @@ sealed class Mock
             _ledger.Add(i.Id);
         }
     }
+
+    // ---------------- updates ----------------
+
+    string _updState = "idle", _updError = "", _updOutcome = "available";
+    int _updProgress = -1;
+
+    async Task SimulateUpdate(bool install)
+    {
+        await Task.Delay(800);
+        if (!install)
+        {
+            lock (_g)
+            {
+                (_updState, _updError) = _updOutcome switch
+                {
+                    "upToDate" => ("upToDate", ""),
+                    "network" => ("error", "network"),
+                    _ => ("available", ""),
+                };
+            }
+            await Broadcast("updateStatus");
+            return;
+        }
+        for (var pct = 10; pct <= 100; pct += 10)
+        {
+            await Task.Delay(250);
+            lock (_g) _updProgress = pct;
+            await Broadcast("updateStatus");
+        }
+        lock (_g)
+        {
+            if (_updOutcome is "checksum" or "elevationCancelled") { _updState = "available"; _updError = _updOutcome; _updProgress = -1; }
+            else _updState = "installing";
+        }
+        await Broadcast("updateStatus");
+    }
+
+    JsonObject UpdateResult() => new()
+    {
+        ["state"] = _updState,
+        ["current"] = "0.1.0",
+        ["latest"] = _updState is "idle" or "checking" or "upToDate" or "error" ? "" : "9.9.9",
+        ["notesUrl"] = "https://github.com/sinmentis/traytray/releases/latest",
+        ["progress"] = _updProgress,
+        ["error"] = _updError,
+        ["detail"] = _updError.Length > 0 ? "simulated " + _updError + " failure" : "",
+        ["needsElevation"] = false,
+    };
 
     // ---------------- payloads ----------------
 

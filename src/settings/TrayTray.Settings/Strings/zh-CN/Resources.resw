@@ -120,4 +120,21 @@
   <data name="About_License" xml:space="preserve"><value>基于 MIT 许可证开源。</value></data>
   <data name="About_ThirdParty" xml:space="preserve"><value>第三方组件：Microsoft Detours（MIT）、taskbar-multi-tray（MIT）、Windows App SDK（MIT）、.NET（MIT）。</value></data>
   <data name="About_Emergency" xml:space="preserve"><value>如果任务栏出现异常，请按 Ctrl+Alt+Shift+F12、运行 "traytray.exe --restore"，或重启资源管理器。</value></data>
+  <data name="Update_Check" xml:space="preserve"><value>检查更新</value></data>
+  <data name="Update_Install" xml:space="preserve"><value>更新到 {0}</value></data>
+  <data name="Update_ReleaseNotes" xml:space="preserve"><value>发行说明</value></data>
+  <data name="Update_Idle" xml:space="preserve"><value>TrayTray 仅在你要求时才会到 GitHub 检查新版本。</value></data>
+  <data name="Update_Checking" xml:space="preserve"><value>正在检查更新...</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>已是最新版本（{0}）。</value></data>
+  <data name="Update_Available" xml:space="preserve"><value>TrayTray {0} 可用，当前版本为 {1}。更新时会关闭 TrayTray、安装新版本并重新启动。</value></data>
+  <data name="Update_NeedsAdmin" xml:space="preserve"><value>安装需要管理员权限。</value></data>
+  <data name="Update_Downloading" xml:space="preserve"><value>正在下载更新... {0}%</value></data>
+  <data name="Update_Preparing" xml:space="preserve"><value>正在准备更新...</value></data>
+  <data name="Update_Installing" xml:space="preserve"><value>正在安装更新。TrayTray 将重新启动，此窗口将关闭。</value></data>
+  <data name="UpdateErr_Network" xml:space="preserve"><value>无法连接 GitHub。请检查网络连接后重试。</value></data>
+  <data name="UpdateErr_NoRelease" xml:space="preserve"><value>在 GitHub 上找不到兼容的 TrayTray 版本。</value></data>
+  <data name="UpdateErr_Checksum" xml:space="preserve"><value>下载的文件与发布的 SHA-256 校验值不一致，已丢弃。</value></data>
+  <data name="UpdateErr_Package" xml:space="preserve"><value>下载的安装包已损坏或不完整。</value></data>
+  <data name="UpdateErr_ElevationCancelled" xml:space="preserve"><value>已在管理员权限提示中取消更新。</value></data>
+  <data name="UpdateErr_Failed" xml:space="preserve"><value>更新失败：{0}</value></data>
 </root>

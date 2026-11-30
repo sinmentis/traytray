@@ -27,7 +27,11 @@
 #include "symbols.h"
 #include "systemicons.h"
 #include "tt_version.h"
+#include "update.h"
+#include "updater.h"
 #include "util.h"
+
+#include <commctrl.h>
 
 namespace tt {
 
@@ -41,6 +45,9 @@ constexpr UINT WM_APP_IPC = WM_APP + 2;
 constexpr UINT WM_APP_INJECT_DONE = WM_APP + 3;
 constexpr UINT WM_APP_RESTORE_DONE = WM_APP + 4;
 constexpr UINT WM_APP_TRIP_DONE = WM_APP + 5;
+constexpr UINT WM_APP_UPDATE = WM_APP + 6;  // wParam = UpdateTag, lParam = new std::string (or 0 when a child ends)
+
+enum UpdateTag : WPARAM { U_CHECK = 1, U_DOWNLOAD, U_LAUNCH, U_CHOICE };
 
 constexpr UINT_PTR T_DISPLAY = 1;       // debounce display changes
 constexpr UINT_PTR T_POLL = 2;          // ShellHost discovery while hooks are wanted
@@ -48,6 +55,8 @@ constexpr UINT_PTR T_EVAL = 3;          // delayed injection (process too young)
 constexpr UINT_PTR T_NOTIFY_STATE = 4;  // coalesce stateChanged
 constexpr UINT_PTR T_NOTIFY_ICONS = 5;  // coalesce iconsChanged
 constexpr UINT_PTR T_TRIM = 6;          // give back pages touched by a burst (IPC payloads, overlays)
+constexpr UINT_PTR T_UPDATE_EXIT = 7;   // exit shortly after the updater started, once clients got "installing"
+constexpr UINT_PTR T_UPDATE_CLEANUP = 8;
 
 constexpr int kHotkeyId = 1;
 constexpr UINT kTrayUid = 1;
@@ -62,7 +71,17 @@ constexpr UINT kPollMs = 30000;
 constexpr UINT kFastPollMs = 2000;
 constexpr ULONGLONG kFastPollWindowMs = 60000;
 
-enum MenuId : UINT { M_SETTINGS = 100, M_TOGGLE, M_RESTORE, M_IDENTIFY, M_EXIT };
+enum MenuId : UINT { M_SETTINGS = 100, M_TOGGLE, M_RESTORE, M_IDENTIFY, M_UPDATE, M_EXIT };
+
+// Update state reported to clients as "updateStatus" (docs/architecture.md, "Updates").
+struct UpdateInfo {
+  std::string state = "idle";  // idle, checking, upToDate, available, downloading, installing, error
+  std::string latest, notesUrl, zipUrl, sumsUrl, error, detail;
+  int progress = -1;
+  bool needsElevation = false;
+  bool launching = false;    // the package is staged and the updater is being started
+  bool interactive = false;  // started from the tray menu: report through balloons and the dialog
+};
 
 struct Target {
   DWORD pid = 0;
@@ -136,9 +155,22 @@ class Controller {
   void AddTrayIcon();
   void UpdateTrayIcon();
   void ShowMenu(POINT anchor);
-  void Balloon(const std::wstring& title, const std::wstring& text);
+  void Balloon(const std::wstring& title, const std::wstring& text, DWORD flags = NIIF_WARNING);
   void OpenSettings();
   std::wstring StatusText() const;
+
+  // updates
+  json::Value UpdateJson() const;
+  void BroadcastUpdate() { ipc_.Broadcast(NotificationLine("updateStatus", UpdateJson())); }
+  bool UpdateBusy() const;
+  void CheckForUpdates(bool interactive);
+  void InstallUpdate(bool interactive);
+  void OnUpdateMessage(WPARAM tag, std::string* line);
+  void UpdateCheckFailed(const std::string& code, const std::string& detail);
+  void UpdateInstallFailed(const std::string& code, const std::string& detail);
+  void StartUpdater(UpdaterLaunch launch);
+  void ShowUpdateDialog();
+  void ReportUpdateResult(const json::Value& r);
 
   ControllerOptions opt_;
   HWND wnd_ = nullptr;
@@ -165,6 +197,7 @@ class Controller {
   bool trayAdded_ = false;
   std::wstring notice_;
   ULONGLONG fastPollUntil_ = 0;
+  UpdateInfo upd_;
 
   std::mutex sysMu_;
   std::vector<std::string> sysIcons_;
@@ -1044,9 +1077,275 @@ json::Value Controller::Dispatch(const IpcRequest& r, std::string* code, std::st
     ipc_.Broadcast(NotificationLine("settingsChanged", s));
     return s;
   }
+  if (r.method == "getUpdateStatus") return UpdateJson();
+  if (r.method == "checkUpdate") {
+    CheckForUpdates(false);
+    return UpdateJson();
+  }
+  if (r.method == "installUpdate") {
+    if (upd_.state != "available") {
+      *code = kErrFailed;
+      *msg = "no update is ready to install; check for updates first";
+      return json::Value();
+    }
+    InstallUpdate(false);
+    return UpdateJson();
+  }
   *code = kErrMethodNotFound;
   *msg = "unknown method: " + r.method;
   return json::Value();
+}
+
+// ---------------------------------------------------------------- updates
+
+json::Value Controller::UpdateJson() const {
+  json::Value v = json::Value::MakeObject();
+  v["state"] = upd_.state;
+  v["current"] = TT_VERSION;
+  v["latest"] = upd_.latest;
+  v["notesUrl"] = upd_.notesUrl;
+  v["progress"] = upd_.progress;
+  v["error"] = upd_.error;
+  v["detail"] = upd_.detail;
+  v["needsElevation"] = upd_.needsElevation;
+  return v;
+}
+
+bool Controller::UpdateBusy() const {
+  return upd_.state == "checking" || upd_.state == "downloading" || upd_.state == "installing";
+}
+
+void Controller::CheckForUpdates(bool interactive) {
+  if (UpdateBusy()) {
+    upd_.interactive |= interactive && upd_.state == "checking";
+    return;
+  }
+  upd_ = UpdateInfo{};
+  upd_.state = "checking";
+  upd_.interactive = interactive;
+  Log(kComp, L"checking for updates (%s)", interactive ? L"tray menu" : L"settings");
+  RunUpdateChild(wnd_, WM_APP_UPDATE, U_CHECK, L"--update-check");
+  BroadcastUpdate();
+}
+
+void Controller::InstallUpdate(bool interactive) {
+  if (upd_.state != "available") return;
+  upd_.error.clear();
+  upd_.detail.clear();
+  upd_.interactive = interactive;
+  upd_.state = "downloading";
+  upd_.progress = 0;
+  Log(kComp, L"installing update %S", upd_.latest.c_str());
+  RunUpdateChild(wnd_, WM_APP_UPDATE, U_DOWNLOAD,
+                 Format(L"--update-download %s \"%s\" \"%s\"", Wide(upd_.latest).c_str(), Wide(upd_.zipUrl).c_str(),
+                        Wide(upd_.sumsUrl).c_str()));
+  BroadcastUpdate();
+}
+
+void Controller::UpdateCheckFailed(const std::string& code, const std::string& detail) {
+  Log(kComp, L"update check failed: %S %s", code.c_str(), Wide(detail).c_str());
+  bool interactive = upd_.interactive;
+  upd_ = UpdateInfo{};
+  upd_.state = "error";
+  upd_.error = code;
+  upd_.detail = detail;
+  BroadcastUpdate();
+  if (interactive)
+    Balloon(L"TrayTray",
+            Format(Tr(L"Could not check for updates: %s", L"无法检查更新：%s", L"更新を確認できませんでした：%s",
+                      L"No se pudieron buscar actualizaciones: %s", L"Suche nach Updates fehlgeschlagen: %s"),
+                   Wide(detail).c_str()));
+}
+
+// The update stays offered so the user can retry.
+void Controller::UpdateInstallFailed(const std::string& code, const std::string& detail) {
+  Log(kComp, L"update install failed: %S %s", code.c_str(), Wide(detail).c_str());
+  upd_.state = "available";
+  upd_.progress = -1;
+  upd_.launching = false;
+  upd_.error = code;
+  upd_.detail = detail;
+  BroadcastUpdate();
+  if (upd_.interactive && code != "elevationCancelled")
+    Balloon(L"TrayTray",
+            Format(Tr(L"The update could not be installed: %s", L"无法安装更新：%s", L"更新をインストールできませんでした：%s",
+                      L"No se pudo instalar la actualización: %s", L"Das Update konnte nicht installiert werden: %s"),
+                   Wide(detail).c_str()));
+}
+
+void Controller::OnUpdateMessage(WPARAM tag, std::string* raw) {
+  std::unique_ptr<std::string> line(raw);
+  json::Value v;
+  bool parsed = line && json::Parse(*line, &v) && v.IsObject();
+  if (line && !parsed) return;
+  switch (tag) {
+    case U_CHECK:
+      if (upd_.state != "checking") return;
+      if (!line) return UpdateCheckFailed("failed", "the update check ended unexpectedly");
+      if (!v.Get("ok").AsBool()) return UpdateCheckFailed(v.Get("error").AsString(), v.Get("detail").AsString());
+      upd_.latest = v.Get("latest").AsString();
+      upd_.notesUrl = v.Get("notesUrl").AsString();
+      upd_.zipUrl = v.Get("zipUrl").AsString();
+      upd_.sumsUrl = v.Get("sumsUrl").AsString();
+      upd_.state = v.Get("available").AsBool() ? "available" : "upToDate";
+      upd_.needsElevation = upd_.state == "available" && !InstallDirWritable();
+      Log(kComp, L"update check: latest %S, %S", upd_.latest.c_str(), upd_.state.c_str());
+      BroadcastUpdate();
+      if (upd_.interactive) {
+        upd_.interactive = false;
+        if (upd_.state == "available") ShowUpdateDialog();
+        else
+          Balloon(L"TrayTray",
+                  Format(Tr(L"You have the latest version (%S).", L"已是最新版本（%S）。", L"最新バージョンです（%S）。",
+                            L"Tienes la versión más reciente (%S).", L"Sie haben die neueste Version (%S)."),
+                         TT_VERSION),
+                  NIIF_INFO);
+      }
+      return;
+    case U_DOWNLOAD:
+      if (upd_.state != "downloading" || upd_.launching) return;
+      if (!line) return UpdateInstallFailed("failed", "the download ended unexpectedly");
+      if (const json::Value* p = v.Find("progress")) {
+        upd_.progress = (int)p->AsInt();
+        BroadcastUpdate();
+        return;
+      }
+      if (!v.Get("ok").AsBool()) return UpdateInstallFailed(v.Get("error").AsString(), v.Get("detail").AsString());
+      upd_.progress = 100;
+      StartUpdater(UpdaterLaunch{upd_.latest, Wide(v.Get("staging").AsString()), Wide(v.Get("zip").AsString()),
+                                 v.Get("sha256").AsString()});
+      return;
+    case U_LAUNCH:
+      if (!line || upd_.state != "downloading" || !upd_.launching) return;
+      upd_.launching = false;
+      if (!v.Get("ok").AsBool()) return UpdateInstallFailed(v.Get("error").AsString(), v.Get("detail").AsString());
+      Log(kComp, L"updater started; exiting so it can replace TrayTray");
+      upd_.state = "installing";
+      BroadcastUpdate();
+      SetTimer(wnd_, T_UPDATE_EXIT, 750, nullptr);
+      return;
+    case U_CHOICE:
+      if (v.Get("choice").AsString() == "install") InstallUpdate(true);
+      return;
+  }
+}
+
+// LaunchUpdater may wait on the UAC prompt, so it runs off the UI thread.
+void Controller::StartUpdater(UpdaterLaunch launch) {
+  upd_.launching = true;
+  struct Job {
+    HWND wnd;
+    UpdaterLaunch launch;
+  };
+  Spawn(
+      [](LPVOID p) -> DWORD {
+        std::unique_ptr<Job> job(static_cast<Job*>(p));
+        std::string code, detail;
+        json::Value r = json::Value::MakeObject();
+        r["ok"] = LaunchUpdater(job->launch, &code, &detail);
+        r["error"] = code;
+        r["detail"] = detail;
+        PostMessageW(job->wnd, WM_APP_UPDATE, U_LAUNCH, (LPARAM)new std::string(r.Dump()));
+        return 0;
+      },
+      new Job{wnd_, std::move(launch)});
+}
+
+namespace {
+
+std::atomic<bool> g_updateDialogOpen{false};
+
+struct UpdateDialog {
+  HWND wnd;
+  std::wstring main, content, install, later;
+  bool shield;
+};
+
+HRESULT CALLBACK UpdateDialogCallback(HWND h, UINT n, WPARAM, LPARAM l, LONG_PTR data) {
+  auto* d = reinterpret_cast<UpdateDialog*>(data);
+  if (n == TDN_CREATED) {
+    if (d->shield) SendMessageW(h, TDM_SET_BUTTON_ELEVATION_REQUIRED_STATE, IDOK, TRUE);
+    SetForegroundWindow(h);
+  } else if (n == TDN_HYPERLINK_CLICKED) {
+    auto url = reinterpret_cast<const wchar_t*>(l);
+    if (url && _wcsnicmp(url, L"https://", 8) == 0) ShellExecuteW(h, L"open", url, nullptr, nullptr, SW_SHOWNORMAL);
+  }
+  return S_OK;
+}
+
+}  // namespace
+
+void Controller::ShowUpdateDialog() {
+  if (g_updateDialogOpen.exchange(true)) return;
+  auto* d = new UpdateDialog{wnd_};
+  d->main = Format(Tr(L"TrayTray %S is available", L"TrayTray %S 可用", L"TrayTray %S を利用できます",
+                      L"TrayTray %S está disponible", L"TrayTray %S ist verfügbar"),
+                   upd_.latest.c_str());
+  d->content = Format(Tr(L"You have %S. TrayTray will close, install the update and start again; the taskbar briefly "
+                         L"shows its native layout.",
+                         L"当前版本为 %S。TrayTray 将关闭、安装更新并重新启动；任务栏会短暂显示原生布局。",
+                         L"現在のバージョンは %S です。TrayTray を終了して更新をインストールし、再起動します。その間、タスクバーは一時的に標準の配置になります。",
+                         L"Tienes la %S. TrayTray se cerrará, instalará la actualización y se volverá a iniciar; la barra "
+                         L"de tareas mostrará brevemente su diseño nativo.",
+                         L"Sie haben %S. TrayTray wird beendet, installiert das Update und startet neu; die Taskleiste "
+                         L"zeigt kurz ihr natives Layout."),
+                      TT_VERSION);
+  if (upd_.notesUrl.rfind("https://", 0) == 0)
+    d->content += L"\n\n<a href=\"" + Wide(upd_.notesUrl) + L"\">" +
+                  Tr(L"Release notes", L"发行说明", L"リリース ノート", L"Notas de la versión", L"Versionshinweise") + L"</a>";
+  d->install = Tr(L"Update now", L"立即更新", L"今すぐ更新", L"Actualizar ahora", L"Jetzt aktualisieren");
+  d->later = Tr(L"Later", L"稍后", L"後で", L"Más tarde", L"Später");
+  d->shield = upd_.needsElevation;
+  Spawn(
+      [](LPVOID p) -> DWORD {
+        std::unique_ptr<UpdateDialog> d(static_cast<UpdateDialog*>(p));
+        TASKDIALOG_BUTTON buttons[] = {{IDOK, d->install.c_str()}, {IDCANCEL, d->later.c_str()}};
+        TASKDIALOGCONFIG c{sizeof(c)};
+        c.dwFlags = TDF_ENABLE_HYPERLINKS | TDF_ALLOW_DIALOG_CANCELLATION;
+        c.pszWindowTitle = L"TrayTray";
+        c.pszMainIcon = TD_INFORMATION_ICON;
+        c.pszMainInstruction = d->main.c_str();
+        c.pszContent = d->content.c_str();
+        c.pButtons = buttons;
+        c.cButtons = ARRAYSIZE(buttons);
+        c.nDefaultButton = IDOK;
+        c.pfCallback = UpdateDialogCallback;
+        c.lpCallbackData = reinterpret_cast<LONG_PTR>(d.get());
+        int button = 0;
+        HRESULT hr = TaskDialogIndirect(&c, &button, nullptr, nullptr);
+        g_updateDialogOpen = false;
+        if (SUCCEEDED(hr) && button == IDOK)
+          PostMessageW(d->wnd, WM_APP_UPDATE, U_CHOICE, (LPARAM)new std::string("{\"choice\":\"install\"}"));
+        return 0;
+      },
+      d);
+}
+
+void Controller::ReportUpdateResult(const json::Value& r) {
+  const std::string& result = r.Get("result").AsString();
+  std::wstring to = Wide(r.Get("to").AsString()), from = Wide(r.Get("from").AsString());
+  std::wstring detail = Wide(r.Get("detail").AsString());
+  Log(kComp, L"last update: %S (%s -> %s) %s", result.c_str(), from.c_str(), to.c_str(), detail.c_str());
+  if (result == "updated" && to == Wide(TT_VERSION)) {
+    Balloon(L"TrayTray",
+            Format(Tr(L"TrayTray was updated to %s.", L"TrayTray 已更新到 %s。", L"TrayTray を %s に更新しました。",
+                      L"TrayTray se actualizó a la versión %s.", L"TrayTray wurde auf %s aktualisiert."),
+                   to.c_str()),
+            NIIF_INFO);
+  } else if (result == "rolledBack") {
+    Balloon(L"TrayTray",
+            Format(Tr(L"The update to %s did not start (%s). TrayTray %s was restored.",
+                      L"更新到 %s 后无法启动（%s）。已恢复 TrayTray %s。",
+                      L"%s への更新後に起動できませんでした（%s）。TrayTray %s に戻しました。",
+                      L"La actualización a %s no se inició (%s). Se restauró TrayTray %s.",
+                      L"Das Update auf %s ist nicht gestartet (%s). TrayTray %s wurde wiederhergestellt."),
+                   to.c_str(), detail.c_str(), from.c_str()));
+  } else if (result != "updated") {
+    Balloon(L"TrayTray",
+            Format(Tr(L"The update to %s failed: %s", L"更新到 %s 失败：%s", L"%s への更新に失敗しました：%s",
+                      L"La actualización a %s falló: %s", L"Das Update auf %s ist fehlgeschlagen: %s"),
+                   to.c_str(), detail.c_str()));
+  }
 }
 
 // ---------------------------------------------------------------- tray icon
@@ -1109,13 +1408,13 @@ void Controller::UpdateTrayIcon() {
   if (old) DestroyIcon(old);
 }
 
-void Controller::Balloon(const std::wstring& title, const std::wstring& text) {
+void Controller::Balloon(const std::wstring& title, const std::wstring& text, DWORD flags) {
   if (!trayAdded_) return;
   NOTIFYICONDATAW nid{sizeof(nid)};
   nid.hWnd = wnd_;
   nid.uID = kTrayUid;
   nid.uFlags = NIF_INFO;
-  nid.dwInfoFlags = NIIF_WARNING;
+  nid.dwInfoFlags = flags;
   wcsncpy_s(nid.szInfoTitle, title.c_str(), _TRUNCATE);
   wcsncpy_s(nid.szInfo, text.c_str(), _TRUNCATE);
   Shell_NotifyIconW(NIM_MODIFY, &nid);
@@ -1153,6 +1452,19 @@ void Controller::ShowMenu(POINT pt) {
               Tr(L"Restore native layout", L"恢复原生布局", L"標準の配置を復元", L"Restaurar diseño nativo",
                  L"Natives Layout wiederherstellen"));
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+  if (upd_.state == "downloading" || upd_.state == "installing")
+    AppendMenuW(m, MF_STRING | MF_GRAYED, M_UPDATE,
+                Tr(L"Installing update...", L"正在安装更新...", L"更新をインストールしています...",
+                   L"Instalando actualización...", L"Update wird installiert..."));
+  else
+    AppendMenuW(m, MF_STRING | (upd_.state == "checking" ? MF_GRAYED : 0), M_UPDATE,
+                upd_.state == "available"
+                    ? Format(Tr(L"Update to %S...", L"更新到 %S...", L"%S に更新...", L"Actualizar a %S...",
+                                L"Auf %S aktualisieren..."),
+                             upd_.latest.c_str())
+                          .c_str()
+                    : Tr(L"Check for updates...", L"检查更新...", L"更新を確認...", L"Buscar actualizaciones...",
+                         L"Nach Updates suchen..."));
   AppendMenuW(m, MF_STRING, M_EXIT, Tr(L"Exit", L"退出", L"終了", L"Salir", L"Beenden"));
   SetMenuDefaultItem(m, M_SETTINGS, FALSE);
   SetForegroundWindow(wnd_);
@@ -1164,6 +1476,10 @@ void Controller::ShowMenu(POINT pt) {
     case M_IDENTIFY: ShowIdentifyOverlays(monitors_, 3000); break;
     case M_TOGGLE: paused ? Resume() : Pause(true); break;
     case M_RESTORE: RestoreNative(); break;
+    case M_UPDATE:
+      if (upd_.state == "available") ShowUpdateDialog();
+      else CheckForUpdates(true);
+      break;
     case M_EXIT: Exit(); break;
   }
 }
@@ -1214,6 +1530,9 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                  L"Protección contra fallos de TrayTray", L"TrayTray-Absturzschutz"),
               notice_);
       NotifyStateSoon();
+      return 0;
+    case WM_APP_UPDATE:
+      OnUpdateMessage(wp, reinterpret_cast<std::string*>(lp));
       return 0;
     case kMsgClearSentinel:
       Log(kComp, L"--clear-sentinel received: breaker reset, injection re-enabled");
@@ -1271,6 +1590,14 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case T_TRIM:
           KillTimer(h, T_TRIM);
           SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
+          break;
+        case T_UPDATE_EXIT:
+          KillTimer(h, T_UPDATE_EXIT);
+          Exit();
+          break;
+        case T_UPDATE_CLEANUP:
+          KillTimer(h, T_UPDATE_CLEANUP);
+          if (!UpdateBusy()) CleanupUpdateFiles();
           break;
       }
       return 0;
@@ -1341,6 +1668,9 @@ int Controller::Run() {
   RefreshMonitors();  // writes ShellState + Evaluate()
   AddTrayIcon();
   if (!notice_.empty()) Balloon(L"TrayTray", notice_);
+  json::Value lastUpdate;
+  if (TakeUpdateResult(&lastUpdate)) ReportUpdateResult(lastUpdate);
+  SetTimer(wnd_, T_UPDATE_CLEANUP, 60000, nullptr);  // the updater copy that started us has exited by then
   ipc_.Start([this](const std::string& line, bool* sub) { return HandleIpcLine(line, sub); });
   TrimSoon();
 

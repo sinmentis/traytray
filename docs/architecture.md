@@ -35,7 +35,7 @@ TrayTray.Settings.exe  --named pipe (JSON)-->  traytray.exe  --shared memory--> 
   1. the local cache in `%LOCALAPPDATA%\TrayTray\symbols`;
   2. bundled caches in `<exe dir>\symbols`;
   3. optionally, downloads from `msdl.microsoft.com`. This is off by default; the request contains only file identities.
-- **IPC.** Pipe `\\.\pipe\TrayTray.Control.<SessionId>`, current-user ACL, one JSON object per line. Methods include `getState`, `setLayout`, `getIcons`, `setIconPromoted`, `setShowAll`, `restoreIconPreferences`, `setEnabled`, `restoreNative`, `identifyMonitors`, `getSettings`/`setSettings`, and `subscribe`.
+- **IPC.** Pipe `\\.\pipe\TrayTray.Control.<SessionId>`, current-user ACL, one JSON object per line. Methods include `getState`, `setLayout`, `getIcons`, `setIconPromoted`, `setShowAll`, `restoreIconPreferences`, `setEnabled`, `restoreNative`, `identifyMonitors`, `getSettings`/`setSettings`, `getUpdateStatus`/`checkUpdate`/`installUpdate` (see [Updates](#updates)), and `subscribe`. Notifications: `stateChanged`, `iconsChanged`, `settingsChanged`, `updateStatus`.
 
 ## traytray_shell.dll
 
@@ -52,6 +52,19 @@ TrayTray.Settings.exe  --named pipe (JSON)-->  traytray.exe  --shared memory--> 
   - required symbols fail to resolve or fail the prologue self-test.
 - **Tray guard:** the primary tray is hidden only while at least one copied tray is applied and visible.
 
+## Updates
+
+Updates run only when the user asks: **Check for updates** in the tray menu or in Settings, which calls `checkUpdate`. Nothing contacts the network otherwise. The resident controller never loads WinHTTP; the network and file work runs in short-lived child modes of `traytray.exe`. Each child prints one JSON object per line to stdout, and a worker thread posts the lines to the controller window.
+
+1. **Check** (`--update-check`). Reads `https://api.github.com/repos/sinmentis/traytray/releases/latest`. Drafts and pre-releases are ignored. An update is offered when the tag is a newer SemVer than `TT_VERSION` and the release has `TrayTray-<version>-win-x64.zip` and `SHA256SUMS.txt` under `https://github.com/sinmentis/traytray/releases/download/`.
+2. **Download** (`--update-download`). Downloads both files over HTTPS into `%LOCALAPPDATA%\TrayTray\update\<version>\`, reporting `{"progress":N}`. It checks the ZIP's SHA-256 against `SHA256SUMS.txt`, then extracts it with the system `tar.exe`, which rejects absolute and `..` paths. The staged `traytray.exe` must report product version `<version>+…`, and `traytray_shell.dll` and `settings\TrayTray.Settings.exe` must be present.
+3. **Hand-off.** The controller copies its own executable to `update\updater-<pid>.exe` and starts it, unelevated, with `--apply-update`. If the install directory is not writable, it first starts the **elevated helper** with `runas` (UAC). A cancelled prompt leaves TrayTray running with the update still offered. Clients then get `updateStatus` `installing`; the settings app closes itself, and the controller exits normally, which restores the native layout.
+4. **Apply.** The updater waits for the controller to exit. It then waits up to 15 s for TrayTray processes whose image is one of the package's top-level items, and ends any still running; other programs in the same folder are not touched. Each top-level item is swapped in: the old item is renamed to `<name>.tt-old` and the new one copied in. The updater starts the new `traytray.exe` as the desktop user. The update is kept once the controller window appears, belongs to the new executable, and survives 8 s; the `.tt-old` items and the staging directory are then deleted. Otherwise the new files are removed, the `.tt-old` items renamed back, and the previous version started. WinGet portable installs (`WinGet\Packages\sinmentis.TrayTray_*`) are updated the same way rather than with `winget upgrade`, because GitHub Releases can be ahead of the WinGet catalog. WinGet keeps listing the older version until its own upgrade.
+   - **Elevated helper** (`--update-swap`, install directory not writable, for example `Program Files`). It runs from the installed `traytray.exe`, not from the user-writable profile, and trusts nothing there. It copies the ZIP into an administrators-only `.tt-staging-<pid>` directory inside the installation and verifies the SHA-256 again, using the hash passed by the controller. It then extracts, validates and swaps there, and signals `Local\TrayTray.Update.<pid>.Swapped` (or `.Failed`). The unelevated updater starts and checks the new version, then sets `.Commit` or `.Rollback`. The helper never writes outside the installation, including logs. Its own old image cannot be deleted while it runs, so it is scheduled for deletion at restart and also removed by the next controller or update.
+5. **Result.** The unelevated updater writes `update\result.json` (`{result: updated|rolledBack|failed, from, to, detail}`). The next controller reads it once and shows it as a notification. 60 s after start, it removes leftover updater copies, staging directories and `*.tt-old` items.
+
+`updateStatus` / `getUpdateStatus` payload: `{state: idle|checking|upToDate|available|downloading|installing|error, current, latest, notesUrl, progress, error, detail, needsElevation}`. After a failed install the state returns to `available` with `error` set, so the user can retry. For testing, `TRAYTRAY_UPDATE_FEED=<base URL>` replaces the GitHub endpoints with `<base>/latest.json` and assets under `<base>/`; plain HTTP is accepted only for `127.0.0.1`/`localhost`. `TRAYTRAY_UPDATE_TEST_HELPER=1` runs the helper path without elevation. See `src/controller/tests/update-e2e.ps1`.
+
 ## Files
 
 | Path | Content |
@@ -61,3 +74,4 @@ TrayTray.Settings.exe  --named pipe (JSON)-->  traytray.exe  --shared memory--> 
 | `%LOCALAPPDATA%\TrayTray\symbols\` | Symbol caches |
 | `%LOCALAPPDATA%\TrayTray\logs\` | Logs (local only) |
 | `%LOCALAPPDATA%\TrayTray\disable` | Sentinel written by the crash-loop breaker or `--restore` |
+| `%LOCALAPPDATA%\TrayTray\update\` | Update staging, the running updater copy and `result.json` (removed after use) |

@@ -7,7 +7,8 @@
 //   traytray.exe --quit                  ask the running controller to exit (restores native first)
 //   traytray.exe --prepare-symbols [--download]   fill the symbol cache now (no injection)
 //   traytray.exe --shell-dll <path>      dev: inject this DLL instead of <exe dir>\traytray_shell.dll
-// Internal child modes: --resolve-symbols, --system-icons.
+// Internal child modes: --resolve-symbols, --system-icons, --update-check, --update-download, --apply-update,
+// --update-swap.
 #include "../common/tt_common.h"
 
 #include <shellapi.h>
@@ -19,6 +20,7 @@
 #include "recovery.h"
 #include "symbols.h"
 #include "systemicons.h"
+#include "updater.h"
 #include "util.h"
 
 using namespace tt;
@@ -142,6 +144,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 
   if (cmd == L"--resolve-symbols") return ResolveSymbolsMain(argc, argv);
   if (cmd == L"--system-icons") return SystemIconsMain();
+  if (cmd == L"--update-check") {
+    AttachParentConsole();
+    return UpdateCheckMain();
+  }
+  if (cmd == L"--update-download") {
+    AttachParentConsole();
+    return UpdateDownloadMain(argc, argv);
+  }
+  if (cmd == L"--apply-update") return ApplyUpdateMain(argc, argv);
+  if (cmd == L"--update-swap") return UpdateSwapMain(argc, argv);
 
   if (cmd == L"--restore") {
     AttachParentConsole();

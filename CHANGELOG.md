@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-11-30
+
+### Added
+- One-click update (**Check for updates** in the tray menu and in **Settings > About**). TrayTray checks GitHub Releases only when asked. It downloads the release ZIP, verifies it against `SHA256SUMS.txt`, replaces its files and restarts. If the new version does not start, it rolls back. Installs that need administrator rights ask for UAC permission. WinGet installs also update from GitHub Releases, which can be ahead of the WinGet catalog. New IPC methods `getUpdateStatus`, `checkUpdate`, `installUpdate` and the `updateStatus` notification support this.
+
 ## [2.2.0] - 2026-11-30
 
 ### Fixed
