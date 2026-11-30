@@ -117,7 +117,7 @@ static void TestConfig() {
   c.hidePrimaryTray = true;
   c.showAll = true;
   c.winAFollowsCursor = false;
-  c.pinsOnAllTaskbars = false;
+  c.taskbarPins = "shared";
   c.symbolsAllowDownload = true;
   c.autostart = true;
   Config::KnownMonitor k;
@@ -135,12 +135,15 @@ static void TestConfig() {
   CHECK(json::Parse("{}", &empty));
   Config d = ConfigFromJson(empty);
   CHECK(d == Config());
-  CHECK(d.enabled && !d.hidePrimaryTray && !d.showAll && d.winAFollowsCursor && d.pinsOnAllTaskbars &&
+  CHECK(d.enabled && !d.hidePrimaryTray && !d.showAll && d.winAFollowsCursor && d.taskbarPins == "separate" &&
         !d.symbolsAllowDownload);
   json::Value bad;
   CHECK(json::Parse("{\"enabled\":\"yes\",\"trayMonitors\":[1,\"a\",\"a\"],\"icons\":5}", &bad));
   Config b = ConfigFromJson(bad);
   CHECK(b.enabled && b.trayMonitors.size() == 1 && b.trayMonitors[0] == "a" && !b.showAll);
+  json::Value pins;
+  CHECK(json::Parse("{\"taskbarPins\":\"everywhere\"}", &pins));
+  CHECK(ConfigFromJson(pins).taskbarPins == "separate");  // unknown mode keeps the default
   wchar_t tmp[MAX_PATH];
   GetTempPathW(MAX_PATH, tmp);
   std::wstring path = std::wstring(tmp) + L"traytray-test-config.json";

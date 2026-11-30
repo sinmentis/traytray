@@ -24,7 +24,7 @@ struct Policy {
     bool active = false;
     bool hidePrimaryTray = false;  // request, already combined with the primary's MonShowTray flag
     bool winAFollowsCursor = false;
-    bool pinsOnAllTaskbars = false;  // also in mode Native: independent of the tray layout
+    tt::TaskbarPins taskbarPins = tt::TaskbarPins::Off;  // also in mode Native: independent of the tray layout
     std::vector<tt::ShellMonitor> monitors;
 };
 Policy CurrentPolicy();
@@ -88,13 +88,17 @@ bool QuickSettingsLive();
 void TtEnterNativeMode(bool anythingApplied);
 void TtLeaveNativeMode();
 
-// Pins on every taskbar (pins_mod.cpp), explorer only. Init queues the hooks (applied with the tray copy's in one
-// transaction); a false return only disables this feature. SetActive is idempotent and may block on the taskbar
-// thread. Shutdown must run before the hooks are removed.
+// Pinned apps on secondary taskbars (pins_mod.cpp). Explorer: PinsInit queues the hooks (applied with the tray
+// copy's in one transaction); a false return only disables this feature. PinsSetMode is idempotent and may block on
+// the taskbar thread. sihost.exe: PinListInit hooks the pin list only (unpin from one taskbar asks Explorer first).
+// PinsShutdown must run before the hooks are removed.
 namespace tt::shell {
 enum class PinsState { Off, Unavailable, NotNeeded, Active };
 bool PinsInit();
-void PinsSetActive(bool on);
+void PinsSetMode(tt::TaskbarPins mode);
 void PinsShutdown();
-PinsState PinsCurrentState(std::wstring* reason);
+PinsState PinsCurrentState(std::wstring* reason, uint32_t* features);
+bool PinListInit(std::wstring* reason);
+void PinListSetMode(tt::TaskbarPins mode);
+bool PinListActive();
 }  // namespace tt::shell

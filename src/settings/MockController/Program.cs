@@ -97,7 +97,8 @@ sealed class Mock
     readonly HashSet<string> _ledger = new();
     readonly object _g = new();
     readonly int _latency;
-    bool _enabled = true, _hidePrimary, _showAll, _autostart, _winA = true, _pins = true, _symbols, _breaker, _rejectNextIcon;
+    string _pins = "separate";
+    bool _enabled = true, _hidePrimary, _showAll, _autostart, _winA = true, _symbols, _breaker, _rejectNextIcon;
     string _shellState = "ok", _shellReason = "";
     (string code, string msg)? _failNext;
     readonly List<string> _trayMonitors = new();
@@ -224,7 +225,7 @@ sealed class Mock
                 case "setSettings":
                     _autostart = p["autostart"]?.GetValue<bool>() ?? _autostart;
                     _winA = p["winAFollowsCursor"]?.GetValue<bool>() ?? _winA;
-                    _pins = p["pinsOnAllTaskbars"]?.GetValue<bool>() ?? _pins;
+                    _pins = p["taskbarPins"]?.GetValue<string>() ?? _pins;
                     _symbols = p["symbolsAllowDownload"]?.GetValue<bool>() ?? _symbols;
                     return (SettingsResult(), ["settingsChanged"]);
                 case "_mock": return MockAction(p);
@@ -379,7 +380,7 @@ sealed class Mock
             mons.Add(new JsonObject { ["id"] = id, ["index"] = 0, ["name"] = "", ["connected"] = false, ["primary"] = false, ["rect"] = null, ["configuredTray"] = true, ["effectiveTray"] = false });
 
         var explorerFeatures = new JsonArray();
-        if (_enabled && shellOk) { explorerFeatures.Add("trayCopy"); explorerFeatures.Add("hidePrimary"); if (_pins) explorerFeatures.Add("pinsAllTaskbars"); }
+        if (_enabled && shellOk) { explorerFeatures.Add("trayCopy"); explorerFeatures.Add("hidePrimary"); if (_pins != "off") explorerFeatures.Add("pinsAllTaskbars"); if (_pins == "separate") { explorerFeatures.Add("pinsSeparate"); explorerFeatures.Add("pinList"); } }
         var shHostFeatures = new JsonArray();
         if (_enabled && shellOk) { shHostFeatures.Add("quickSettings"); if (_winA) shHostFeatures.Add("winA"); }
         return new JsonObject
@@ -420,7 +421,7 @@ sealed class Mock
 
     JsonObject SettingsResult() => new()
     {
-        ["autostart"] = _autostart, ["winAFollowsCursor"] = _winA, ["pinsOnAllTaskbars"] = _pins, ["symbolsAllowDownload"] = _symbols,
+        ["autostart"] = _autostart, ["winAFollowsCursor"] = _winA, ["taskbarPins"] = _pins, ["symbolsAllowDownload"] = _symbols,
     };
 
     // ---------------- data sources ----------------

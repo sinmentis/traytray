@@ -1,14 +1,19 @@
+a1640	public: virtual int __cdecl CTaskGroup::GetVisualOrder(void)
 687a0	public: virtual long __cdecl CTaskListWnd::TaskInclusionChanged(struct ITaskGroup *,struct ITaskItem *)
 1d9a18	const CTaskListWnd::`vftable'{for `ITaskListUI'}
 167da0	public: virtual int __cdecl CTaskListWnd::GetButtonGroupCount(void)
+16d26c	protected: void __cdecl CTaskListWnd::_PersistVisualOrder(void)
 1222b0	public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CTaskBand::GetTaskbarHost(void)const
 1b9c4	public: long __cdecl TrayUI::_SetStuckMonitor(struct HMONITOR__ *)
 8c840	public: virtual struct HMONITOR__ * __cdecl CTaskListWnd::GetMonitor(void)
 171f10	public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CSecondaryTaskBand::GetTaskbarHost(void)const
 ac1b4	public: int __cdecl TaskbarHost::FrameHeight(void)const
+16b640	public: virtual long __cdecl CTaskListWnd::ShowJumpView(struct ITaskGroup *,struct ITaskItem *,bool)
+93ff0	public: virtual void __cdecl CTaskListWnd::SetRelativeTaskOrder(struct ITaskGroup *,int)
 3cc30	public: virtual int __cdecl CTaskBtnGroup::GetNumItems(void)
 1d9e20	const CTaskListWnd::`vftable'{for `IDropTarget'}
 1d9de0	const CTaskListWnd::`vftable'{for `IStateCapture'}
+168e30	public: virtual void __cdecl CTaskListWnd::HandleTaskGroupUnpinned(struct ITaskGroup *)
 1dd390	const CTaskGroup::`vftable'{for `ITaskGroup'}
 1d9f08	const CTaskListWnd::`vftable'{for `IObjectWithSite'}
 1d9dc8	const CTaskListWnd::`vftable'{for `CImpWndProc'}
@@ -18,21 +23,27 @@ ac1b4	public: int __cdecl TaskbarHost::FrameHeight(void)const
 38170	public: void __cdecl std::_Ref_count_base::_Decref(void)
 8b320	public: virtual unsigned long __cdecl CTaskGroup::GetFlags(void)const
 1d9e00	const CTaskListWnd::`vftable'{for `CTaskUnknown'}
+9ef90	public: virtual long __cdecl CTaskGroup::UpdateFlags(unsigned long,unsigned long)
 694c0	public: virtual long __cdecl CTaskListWnd::TaskDestroyed(struct ITaskGroup *,struct ITaskItem *)
 15a3a0	public: virtual struct HWND__ * __cdecl CSecondaryTray::GetTrayWindow(void)
 47ef0	public: virtual long __cdecl CTaskGroup::GetItemFromWindow(struct HWND__ *,struct ITaskItem * *)
+89d40	public: virtual void __cdecl CTaskListWnd::UpdateVisualTaskOrder(struct ITaskGroup *,int)
 1d6630	const CSecondaryTaskBand::`vftable'{for `ITaskListWndSite'}
 5bbc0	public: virtual long __cdecl CTaskBand::Launch(struct ITaskGroup *,struct tagPOINT const &,enum LaunchFromTaskbarOptions)
 46160	protected: void __cdecl CTaskBand::_HandleMonitorChanged(struct HWND__ *)
 ad400	public: virtual void __cdecl CSecondaryTray::InitModelAndHost(struct winrt::WindowsUdk::UI::Shell::TaskbarModel)
+168d60	public: virtual void __cdecl CTaskListWnd::HandleTaskGroupPinned(struct ITaskGroup *)
 1d9e58	const CTaskListWnd::`vftable'{for `ITaskListSite'}
 48360	public: virtual struct ITaskItem * __cdecl CTaskBtnGroup::GetTaskItem(int)
 42570	public: virtual struct HWND__ * __cdecl CImmersiveTaskItem::GetWindow(void)
 1d2c28	const CTaskBand::`vftable'{for `ITaskListWndSite'}
+124120	public: virtual long __cdecl CTaskBand::InsertPinnedItem(struct ITaskListUI *,struct IDataObject *,struct ITaskGroup *,int)
+678c4	protected: struct ITaskBtnGroup * __cdecl CTaskListWnd::_CreateTBGroup(struct ITaskGroup *,int)
 55ad0	public: virtual struct _ITEMIDLIST_ABSOLUTE const * __cdecl CTaskGroup::GetShortcutIDList(void)
 fe2c0	public: virtual void __cdecl TrayUI::StartTaskbar(void)
 1d4b70	const CWindowTaskItem::`vftable'{for `ITaskItem'}
 a6ca0	public: virtual bool __cdecl CTaskListWnd::IsTaskAllowed(struct ITaskItem *)
+12e35c	protected: long __cdecl CTaskBand::_EnumPinnedItems(bool,bool,bool)
 7a3f0	public: virtual struct HWND__ * __cdecl CWindowTaskItem::GetWindow(void)
 69e20	protected: struct ITaskBtnGroup * __cdecl CTaskListWnd::_GetTBGroupFromGroup(struct ITaskGroup *,int *)
 93370	public: virtual unsigned short const * __cdecl CTaskGroup::GetAppID(void)

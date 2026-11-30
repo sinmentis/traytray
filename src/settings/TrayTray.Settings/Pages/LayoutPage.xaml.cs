@@ -342,6 +342,7 @@ public sealed partial class LayoutPage : UserControl
     {
         "explorer" => S.Get("Host_explorer"),
         "shellhost" => S.Get("Host_shellhost"),
+        "sihost" => S.Get("Host_sihost"),
         _ => host,
     };
 

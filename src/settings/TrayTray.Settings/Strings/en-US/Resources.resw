@@ -74,11 +74,14 @@
   <data name="ControllerVersion" xml:space="preserve"><value>TrayTray {0}</value></data>
   <data name="Host_explorer" xml:space="preserve"><value>Taskbar (Explorer)</value></data>
   <data name="Host_shellhost" xml:space="preserve"><value>Quick Settings (ShellHost)</value></data>
+  <data name="Host_sihost" xml:space="preserve"><value>Pin list (sihost)</value></data>
   <data name="Feature_trayCopy" xml:space="preserve"><value>tray on other monitors</value></data>
   <data name="Feature_hidePrimary" xml:space="preserve"><value>hide primary tray</value></data>
   <data name="Feature_quickSettings" xml:space="preserve"><value>Quick Settings on acting monitor</value></data>
   <data name="Feature_winA" xml:space="preserve"><value>Win+A follows cursor</value></data>
-  <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>pinned apps on every taskbar</value></data>
+  <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>pinned apps on other taskbars</value></data>
+  <data name="Feature_pinsSeparate" xml:space="preserve"><value>separate pins per taskbar</value></data>
+  <data name="Feature_pinList" xml:space="preserve"><value>unpin from one taskbar only</value></data>
   <data name="ShowAll_Title" xml:space="preserve"><value>Show all app icons automatically</value></data>
   <data name="ShowAll_Description" xml:space="preserve"><value>Automatically show icons hidden by default and new app icons. Turning this off hides them again, while keeping icons you changed manually.</value></data>
   <data name="IconsListSummary" xml:space="preserve"><value>App icons ({0} · {1} always shown)</value></data>
@@ -103,8 +106,11 @@
   <data name="Autostart_Description" xml:space="preserve"><value>Start TrayTray when you sign in.</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A opens Quick Settings on the monitor under the cursor</value></data>
   <data name="WinA_Description" xml:space="preserve"><value>Used when that monitor shows a tray; otherwise the first monitor with a tray is used.</value></data>
-  <data name="Pins_Title" xml:space="preserve"><value>Show pinned apps on every taskbar</value></data>
-  <data name="Pins_Description" xml:space="preserve"><value>Window buttons still follow "When using multiple displays, show my taskbar apps on" in Windows Settings. Clicking a pin brings an app that is already running to the front; Shift+click opens a new window.</value></data>
+  <data name="Pins_Title" xml:space="preserve"><value>Pinned apps on other taskbars</value></data>
+  <data name="Pins_Description" xml:space="preserve"><value>Separate: pinning or unpinning applies only to the taskbar you do it on, each taskbar keeps its own order, and you can drag a pin onto another taskbar to move it. Apps pinned before stay on the main taskbar. Window buttons still follow "When using multiple displays, show my taskbar apps on" in Windows Settings. Clicking a pin of an app that is already running brings it to the front; Shift+click opens a new window.</value></data>
+  <data name="Pins_off" xml:space="preserve"><value>Off (Windows default)</value></data>
+  <data name="Pins_shared" xml:space="preserve"><value>Same on every taskbar</value></data>
+  <data name="Pins_separate" xml:space="preserve"><value>Separate for each taskbar</value></data>
   <data name="Symbols_Title" xml:space="preserve"><value>Allow downloading Windows symbols</value></data>
   <data name="Symbols_Description" xml:space="preserve"><value>After a Windows update, TrayTray may need matching symbol files to keep working. If allowed, TrayTray downloads them from Microsoft's public symbol server (msdl.microsoft.com). The request contains only the identity of Windows system files (name and build hash), no personal data. When off, only bundled symbols are used, and TrayTray falls back to the native layout after an unsupported update.</value></data>
   <data name="Limit_WinN" xml:space="preserve"><value>Win+N always opens the notification center on the primary monitor (a Windows limitation). Clicking the clock or bell on another monitor opens it there.</value></data>

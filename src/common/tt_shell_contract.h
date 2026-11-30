@@ -6,7 +6,7 @@
 
 namespace tt {
 
-// Written by traytray.exe only. Read by the hook DLL in explorer.exe and ShellHost.exe.
+// Written by traytray.exe only. Read by the hook DLL in explorer.exe, ShellHost.exe and sihost.exe.
 constexpr wchar_t kShellStateName[] = L"Local\\TrayTray.ShellState";
 // Per-reader auto-reset event "Local\TrayTray.ShellStateChanged.<pid>", created by each hook
 // DLL instance (pid = its host process). After each write the controller signals the event of
@@ -49,10 +49,17 @@ struct ShellState {
     uint32_t monitorCount;
     ShellMonitor monitors[kMaxMonitors];
     wchar_t symbolCacheDir[MAX_PATH];  // where the controller placed resolved symbol caches
-    uint32_t pinsOnAllTaskbars;  // v2: pinned apps on every taskbar; window buttons keep the user's MMTaskbarMode
+    uint32_t taskbarPins;  // v2: TaskbarPins; window buttons keep the user's MMTaskbarMode
 };
 
-enum class HostKind : uint32_t { None = 0, Explorer = 1, ShellHost = 2 };
+// Pinned apps on secondary taskbars (ShellState.taskbarPins).
+enum class TaskbarPins : uint32_t {
+    Off = 0,       // Windows default
+    Shared = 1,    // the same pins on every taskbar
+    Separate = 2,  // each taskbar has its own pins (needs the pin-list hooks in sihost.exe)
+};
+
+enum class HostKind : uint32_t { None = 0, Explorer = 1, ShellHost = 2, Sihost = 3 };
 
 enum class HookState : uint32_t {
     Empty = 0,
@@ -70,7 +77,9 @@ enum FeatureBits : uint32_t {
     FeatQuickSettings = 1u << 3, // ShellHost: ControlCenter redirect
     FeatWinA = 1u << 4,          // ShellHost: Win+A follows cursor
     FeatIme = 1u << 5,           // IME flyout/menu on acting monitor
-    FeatPinsAllTaskbars = 1u << 6,  // explorer: pinned apps shown on every taskbar
+    FeatPinsAllTaskbars = 1u << 6,  // explorer: pinned apps shown on secondary taskbars (shared or separate)
+    FeatPinsSeparate = 1u << 7,     // explorer: each taskbar has its own pins
+    FeatPinList = 1u << 8,          // sihost/explorer: unpin from one taskbar only (pin-list hooks)
 };
 
 struct ShellStatusSlot {

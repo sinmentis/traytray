@@ -16,7 +16,7 @@ struct Config {
   bool hidePrimaryTray = false;
   bool showAll = false;                   // "icons": {"showAll": ...}
   bool winAFollowsCursor = true;
-  bool pinsOnAllTaskbars = true;          // pinned apps on every taskbar
+  std::string taskbarPins = "separate";   // pinned apps on other taskbars: "off" | "shared" | "separate"
   bool symbolsAllowDownload = false;
   bool autostart = false;
   // Last known name/rect per monitor id, so configured-but-disconnected monitors can be shown.
@@ -35,6 +35,7 @@ struct Config {
 json::Value ConfigToJson(const Config& c);
 // Tolerant: missing or mistyped fields keep their defaults.
 Config ConfigFromJson(const json::Value& v);
+bool IsTaskbarPinsMode(const std::string& s);  // "off" | "shared" | "separate"
 
 bool LoadConfig(const std::wstring& path, Config* out);  // false if absent/unreadable (defaults kept)
 bool SaveConfig(const std::wstring& path, const Config& c);

@@ -285,6 +285,7 @@ std::vector<DWORD> InjectionTargets() {
   std::vector<DWORD> out;
   if (DWORD shell = ShellPid()) out.push_back(shell);
   for (DWORD pid : FindProcessesInSession(L"ShellHost.exe")) out.push_back(pid);
+  for (DWORD pid : FindProcessesInSession(L"sihost.exe")) out.push_back(pid);
   return out;
 }
 

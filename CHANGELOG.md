@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-11-30
+
+### Added
+- Separate pins for each taskbar (**Settings > Pinned apps on other taskbars**: **Off** / **Same on every taskbar** / **Separate for each taskbar**, default **Separate**). Pinning or unpinning from a taskbar's jump list applies only to that taskbar, an app can be pinned on several taskbars, each taskbar keeps its own button order, and a pin can be dragged onto another taskbar to move it. Apps pinned before stay on the main taskbar. The Windows pin list is not changed; the per-taskbar rules live in `HKCU\Software\TrayTray\TaskbarPins`.
+- `traytray_shell.dll` is also loaded into `sihost.exe` while pins are separate, so that unpinning from one taskbar does not unpin the app everywhere (pin-list hooks in `twinui.pcshell.dll`).
+
+### Changed
+- `getSettings`/`setSettings` use `taskbarPins` (`"off"`/`"shared"`/`"separate"`) instead of `pinsOnAllTaskbars`; `ShellState.taskbarPins` replaces `pinsOnAllTaskbars`. New feature names `pinsSeparate` and `pinList`, new host `sihost`.
+- The pins port now keeps the per-taskbar pins, order, drag, jump list and pin-list parts of the upstream mod (previously reduced to the window filter).
+
 ## [2.5.0] - 2026-11-30
 
 ### Changed
@@ -74,7 +84,8 @@ First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [d
 - Recovery: emergency hotkey (Ctrl+Alt+Shift+F12), `--restore`, crash-loop protection, automatic re-injection after Explorer restarts.
 - Settings window in English and Simplified Chinese.
 
-[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/sinmentis/traytray/releases/tag/v2.6.0
 [2.5.0]: https://github.com/sinmentis/traytray/releases/tag/v2.5.0
 [2.4.0]: https://github.com/sinmentis/traytray/releases/tag/v2.4.0
 [2.3.0]: https://github.com/sinmentis/traytray/releases/tag/v2.3.0

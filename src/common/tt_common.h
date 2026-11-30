@@ -59,7 +59,7 @@ std::wstring ProcessName(DWORD pid);
 DWORD ShellPid();  // owner of Shell_TrayWnd, 0 if none
 // Full paths of modules in `pid` whose path starts with `dirPrefix` (case-insensitive).
 std::vector<std::wstring> ListModulesUnder(DWORD pid, const std::wstring& dirPrefix);
-// Processes TrayTray may inject into: the shell explorer + all ShellHost.exe in session.
+// Processes TrayTray may inject into: the shell explorer + all ShellHost.exe and sihost.exe in session.
 std::vector<DWORD> InjectionTargets();
 // Total TrayTray-injected modules (from InjectDir) across InjectionTargets().
 int CountInjectedModules(std::wstring* details = nullptr);

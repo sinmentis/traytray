@@ -122,6 +122,7 @@ class Controller {
   bool HooksWanted() const;
   ShellMode Mode() const;
   bool PinsWanted() const;
+  bool SihostWanted() const;
   void RefreshMonitors();
   void WriteShellState();
   void Evaluate();
@@ -273,10 +274,15 @@ const char* HookStateName(HookState s) {
   }
 }
 
+const wchar_t* HostLabel(HostKind h) {
+  return h == HostKind::Explorer ? L"explorer" : h == HostKind::Sihost ? L"sihost" : L"ShellHost";
+}
+
 json::Value FeatureNames(uint32_t mask) {
   static const std::pair<uint32_t, const char*> kNames[] = {
       {FeatTrayCopy, "trayCopy"}, {FeatHidePrimary, "hidePrimary"}, {FeatOverflow, "overflow"},
-      {FeatQuickSettings, "quickSettings"}, {FeatWinA, "winA"}, {FeatIme, "ime"}, {FeatPinsAllTaskbars, "pinsAllTaskbars"}};
+      {FeatQuickSettings, "quickSettings"}, {FeatWinA, "winA"}, {FeatIme, "ime"}, {FeatPinsAllTaskbars, "pinsAllTaskbars"},
+      {FeatPinsSeparate, "pinsSeparate"}, {FeatPinList, "pinList"}};
   json::Value a = json::Value::MakeArray();
   for (const auto& [bit, name] : kNames)
     if (mask & bit) a.Push(name);
@@ -350,14 +356,17 @@ bool SetAutostart(bool on) {
 // ---------------------------------------------------------------- state
 
 bool Controller::HooksWanted() const {
-  return cfg_.enabled && !tripped_ && (!layout_.native || cfg_.pinsOnAllTaskbars) && !SentinelExists() &&
+  return cfg_.enabled && !tripped_ && (!layout_.native || cfg_.taskbarPins != "off") && !SentinelExists() &&
          GetFileAttributesW(shellDll_.c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
-// Pinned apps on every taskbar do not depend on the tray layout (mode Native still allows them).
+// Pinned apps on other taskbars do not depend on the tray layout (mode Native still allows them).
 bool Controller::PinsWanted() const {
-  return cfg_.enabled && !tripped_ && cfg_.pinsOnAllTaskbars && !SentinelExists();
+  return cfg_.enabled && !tripped_ && cfg_.taskbarPins != "off" && !SentinelExists();
 }
+
+// Separate pins need the pin-list hooks in sihost.exe (unpin from one taskbar only).
+bool Controller::SihostWanted() const { return PinsWanted() && cfg_.taskbarPins == "separate"; }
 
 ShellMode Controller::Mode() const {
   return cfg_.enabled && !tripped_ && !layout_.native && !SentinelExists() ? ShellMode::Active : ShellMode::Native;
@@ -403,7 +412,9 @@ void Controller::WriteShellState() {
   s.mode = Mode();
   s.hidePrimaryTray = cfg_.hidePrimaryTray ? 1 : 0;
   s.winAFollowsCursor = cfg_.winAFollowsCursor ? 1 : 0;
-  s.pinsOnAllTaskbars = PinsWanted() ? 1 : 0;
+  s.taskbarPins = (uint32_t)(!PinsWanted()                 ? TaskbarPins::Off
+                             : cfg_.taskbarPins == "shared" ? TaskbarPins::Shared
+                                                            : TaskbarPins::Separate);
   for (size_t i = 0; i < monitors_.size() && i < kMaxMonitors; ++i) {
     ShellMonitor& m = s.monitors[s.monitorCount++];
     m.rect = monitors_[i].rect;
@@ -417,10 +428,13 @@ void Controller::WriteShellState() {
 
 void Controller::Evaluate() {
   if (exiting_) return;
-  // Discover targets: the shell explorer + every ShellHost.exe in the session.
+  // Discover targets: the shell explorer + every ShellHost.exe in the session, and sihost.exe (pin list) while
+  // separate pins per taskbar are wanted.
   std::vector<std::pair<DWORD, HostKind>> live;
   if (DWORD e = ShellPid()) live.push_back({e, HostKind::Explorer});
   for (DWORD p : FindProcessesInSession(L"ShellHost.exe")) live.push_back({p, HostKind::ShellHost});
+  if (SihostWanted())
+    for (DWORD p : FindProcessesInSession(L"sihost.exe")) live.push_back({p, HostKind::Sihost});
   for (const auto& [pid, host] : live) {
     if (std::any_of(targets_.begin(), targets_.end(), [&](const Target& t) { return t.pid == pid; })) continue;
     if (targets_.size() >= MAXIMUM_WAIT_OBJECTS - 4) break;
@@ -429,7 +443,7 @@ void Controller::Evaluate() {
     t.host = host;
     t.proc = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     if (!t.proc) continue;
-    Log(kComp, L"tracking %s pid %u", host == HostKind::Explorer ? L"explorer" : L"ShellHost", pid);
+    Log(kComp, L"tracking %s pid %u", HostLabel(host), pid);
     targets_.push_back(t);
   }
 
@@ -441,7 +455,7 @@ void Controller::Evaluate() {
   std::vector<std::pair<DWORD, HostKind>> jobs;
   ULONGLONG wait = 0;
   for (auto& t : targets_) {
-    if (t.attempted) continue;
+    if (t.attempted || (t.host == HostKind::Sihost && !SihostWanted())) continue;
     ULONGLONG minAge = t.host == HostKind::Explorer ? kExplorerMinAgeMs : kShellHostMinAgeMs;
     ULONGLONG age = ProcessAgeMs(t.pid);
     if (t.host == HostKind::Explorer && !FindWindowW(L"Shell_TrayWnd", nullptr)) age = 0;
@@ -588,7 +602,7 @@ void Controller::OnTargetExit(size_t i) {
   mem_.ClearSlot(t.pid);
   ULONGLONG now = GetTickCount64();
   bool quick = t.injectedAt && now - t.injectedAt < kQuickDeathMs;
-  Log(kComp, L"%s pid %u exited (code 0x%08X)%s", t.host == HostKind::Explorer ? L"explorer" : L"ShellHost", t.pid,
+  Log(kComp, L"%s pid %u exited (code 0x%08X)%s", HostLabel(t.host), t.pid,
       code, quick ? L" within 90 s of injection" : L"");
   if (quick) {
     quickDeaths_.push_back(now);
@@ -850,7 +864,7 @@ json::Value Controller::SettingsJson() {
   json::Value s = json::Value::MakeObject();
   s["autostart"] = AutostartEnabled();
   s["winAFollowsCursor"] = cfg_.winAFollowsCursor;
-  s["pinsOnAllTaskbars"] = cfg_.pinsOnAllTaskbars;
+  s["taskbarPins"] = cfg_.taskbarPins;
   s["symbolsAllowDownload"] = cfg_.symbolsAllowDownload;
   return s;
 }
@@ -931,7 +945,7 @@ json::Value Controller::StateJson() {
   json::Value shell = json::Value::MakeArray();
   for (const auto& t : targets_) {
     json::Value o = json::Value::MakeObject();
-    o["host"] = t.host == HostKind::Explorer ? "explorer" : "shellhost";
+    o["host"] = t.host == HostKind::Explorer ? "explorer" : t.host == HostKind::Sihost ? "sihost" : "shellhost";
     o["pid"] = (int)t.pid;
     const ShellStatusSlot* slot = nullptr;
     for (const auto& s : slots)
@@ -1070,20 +1084,20 @@ json::Value Controller::Dispatch(const IpcRequest& r, std::string* code, std::st
   if (r.method == "setSettings") {
     const json::Value* a = p.Find("autostart");
     const json::Value* w = p.Find("winAFollowsCursor");
-    const json::Value* pins = p.Find("pinsOnAllTaskbars");
+    const json::Value* pins = p.Find("taskbarPins");
     const json::Value* d = p.Find("symbolsAllowDownload");
-    if ((a && !a->IsBool()) || (w && !w->IsBool()) || (pins && !pins->IsBool()) || (d && !d->IsBool()))
-      return bad("expected booleans {autostart, winAFollowsCursor, pinsOnAllTaskbars, symbolsAllowDownload}");
+    if ((a && !a->IsBool()) || (w && !w->IsBool()) || (pins && !(pins->IsString() && IsTaskbarPinsMode(pins->AsString()))) || (d && !d->IsBool()))
+      return bad("expected booleans {autostart, winAFollowsCursor, symbolsAllowDownload} and taskbarPins \"off\"|\"shared\"|\"separate\"");
     if (a) {
       cfg_.autostart = a->AsBool();
       SetAutostart(cfg_.autostart);
     }
     if (w) cfg_.winAFollowsCursor = w->AsBool();
-    if (pins) cfg_.pinsOnAllTaskbars = pins->AsBool();
+    if (pins) cfg_.taskbarPins = pins->AsString();
     if (d) cfg_.symbolsAllowDownload = d->AsBool();
     SaveConfig();
     WriteShellState();
-    if (pins) Evaluate();  // pins alone may now need (or no longer need) the shell component
+    if (pins) Evaluate();  // pins may now need (or no longer need) the shell component / sihost.exe
     json::Value s = SettingsJson();
     ipc_.Broadcast(NotificationLine("settingsChanged", s));
     return s;

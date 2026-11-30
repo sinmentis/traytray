@@ -195,7 +195,7 @@ std::vector<std::wstring> TargetImages() {
     GetWindowsDirectoryW(windir, MAX_PATH);
     std::wstring w = windir, core = w + L"\\SystemApps\\MicrosoftWindows.Client.Core_cw5n1h2txyewy";
     return {w + L"\\System32\\taskbar.dll", w + L"\\System32\\ControlCenter.dll", core + L"\\SystemTray.dll",
-            core + L"\\Taskbar.View.dll"};
+            core + L"\\Taskbar.View.dll", w + L"\\System32\\twinui.pcshell.dll"};
 }
 
 int CmdSymbols(const std::wstring& dir) {
@@ -725,7 +725,7 @@ int Child(const std::wstring& role, const std::wstring& dll) {
         Check(!has("symbol cache missing") && !has("REQUIRED symbol") && !has("optional symbol"), L"no missing/rejected symbols in the DLL log");
         if (role == L"explorer") {
             Check(has("resolved 10 symbols for taskbar.dll_"), L"taskbar.dll: 10/10 resolved");
-            Check(has("resolved 28 symbols for taskbar.dll_"), L"taskbar.dll pins: 28/28 resolved");
+            Check(has("resolved 39 symbols for taskbar.dll_"), L"taskbar.dll pins: 39/39 resolved");
             Check(has("resolved 6 symbols for systemtray.dll_"), L"SystemTray.dll: 6/6 resolved");
         } else {
             Check(has("Quick Settings hooks installed (controlcenter.dll_"), L"ControlCenter.dll: 4/4 resolved");

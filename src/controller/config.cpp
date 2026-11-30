@@ -6,6 +6,8 @@
 
 namespace tt {
 
+bool IsTaskbarPinsMode(const std::string& s) { return s == "off" || s == "shared" || s == "separate"; }
+
 json::Value ConfigToJson(const Config& c) {
   json::Value v = json::Value::MakeObject();
   v["version"] = c.version;
@@ -16,7 +18,7 @@ json::Value ConfigToJson(const Config& c) {
   v["hidePrimaryTray"] = c.hidePrimaryTray;
   v["icons"]["showAll"] = c.showAll;
   v["winAFollowsCursor"] = c.winAFollowsCursor;
-  v["pinsOnAllTaskbars"] = c.pinsOnAllTaskbars;
+  v["taskbarPins"] = c.taskbarPins;
   v["symbolsAllowDownload"] = c.symbolsAllowDownload;
   v["autostart"] = c.autostart;
   json::Value known = json::Value::MakeObject();
@@ -45,7 +47,8 @@ Config ConfigFromJson(const json::Value& v) {
   c.hidePrimaryTray = v.Get("hidePrimaryTray").AsBool(c.hidePrimaryTray);
   c.showAll = v.Get("icons").Get("showAll").AsBool(c.showAll);
   c.winAFollowsCursor = v.Get("winAFollowsCursor").AsBool(c.winAFollowsCursor);
-  c.pinsOnAllTaskbars = v.Get("pinsOnAllTaskbars").AsBool(c.pinsOnAllTaskbars);
+  if (const json::Value& pins = v.Get("taskbarPins"); pins.IsString() && IsTaskbarPinsMode(pins.AsString()))
+    c.taskbarPins = pins.AsString();
   c.symbolsAllowDownload = v.Get("symbolsAllowDownload").AsBool(c.symbolsAllowDownload);
   c.autostart = v.Get("autostart").AsBool(c.autostart);
   for (const auto& [id, e] : v.Get("knownMonitors").Members()) {

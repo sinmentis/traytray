@@ -36,11 +36,20 @@ Choose **Check for updates** in **Settings > About**. If a newer release is avai
 
 When **Show my taskbar apps on** is set to anything other than **All taskbars**, Windows 11 shows pinned apps only on the primary taskbar. Choosing **All taskbars** fixes that, but then every open window gets a button on every monitor.
 
-TrayTray shows your pinned apps on every taskbar and keeps window buttons where your Windows setting puts them. This is on by default; turn it off in **Settings > Show pinned apps on every taskbar**.
+TrayTray shows your pinned apps on your other taskbars and keeps window buttons where your Windows setting puts them. Choose how in **Settings > Pinned apps on other taskbars**:
 
-- **Same pins everywhere.** Pin and unpin as usual; every taskbar shows the same list.
+- **Separate for each taskbar** (default). Each taskbar has its own pins, like its own main taskbar:
+  - Right-click an app on a taskbar and choose **Pin to taskbar** or **Unpin from taskbar**; it applies only to that taskbar. An app can be pinned on several taskbars.
+  - Each taskbar keeps its own order of buttons, also after a restart.
+  - Drag a pin onto another taskbar to move it there.
+  - Apps you pinned before stay on the main taskbar; pin them on the others as you like.
+- **Same on every taskbar.** Every taskbar shows the same pins. Pin and unpin as usual.
+- **Off.** The Windows default.
+
+In both modes:
+
 - **Window buttons follow your Windows setting.** With **Taskbar where window is open**, a window's button appears only on its monitor. With **Main taskbar and taskbar where window is open**, the primary taskbar also shows every window.
 - **Clicking a pin switches to a running app.** If the app is already open on another monitor, clicking its pin brings that window to the front. Shift+click or middle-click opens a new window.
-- **Nothing is written to your settings.** TrayTray never changes the Windows setting itself. Pausing or exiting puts the native taskbar back.
+- **Your Windows settings stay as they are.** TrayTray never changes the Windows setting itself, and the Windows pin list stays one list (separate pins are TrayTray's own record of which taskbar shows what). Pausing or exiting puts the native taskbar back.
 
 This works even if you don't move the tray to another monitor. It needs **Show my taskbar on all displays** turned on.

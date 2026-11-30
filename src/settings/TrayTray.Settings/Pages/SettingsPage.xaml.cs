@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using System.Reflection;
 using TrayTray.Settings.Ipc;
@@ -9,7 +10,9 @@ public sealed partial class SettingsPage : UserControl
 {
     private readonly ControllerService _svc;
     private readonly string _appVersion;
-    private readonly ToggleSwitch _enabled, _autostart, _winA, _pins, _symbols;
+    private readonly ToggleSwitch _enabled, _autostart, _winA, _symbols;
+    private readonly ComboBox _pins = new() { MinWidth = 220 };
+    private static readonly string[] PinsModes = { "off", "shared", "separate" };
     private readonly Button _restoreNative;
     private readonly TextBlock _controllerVersion = Ui.Text("", "DescriptionStyle");
     private readonly StackPanel _updatePanel = new() { Spacing = 8, Margin = new Thickness(0, 2, 0, 2), Visibility = Visibility.Collapsed };
@@ -38,7 +41,7 @@ public sealed partial class SettingsPage : UserControl
             Ui.Glyph("\uE7F4", size: 18)));
 
         _autostart = AddGeneralSetting("Autostart", "\uE7E8", (s, on) => s with { Autostart = on });
-        _pins = AddGeneralSetting("Pins", "\uE718", (s, on) => s with { PinsOnAllTaskbars = on });
+        BuildPinsSetting();
         _winA = AddGeneralSetting("WinA", "\uE945", (s, on) => s with { WinAFollowsCursor = on });
 
         // Collapsible troubleshooting & advanced expanders
@@ -197,6 +200,25 @@ public sealed partial class SettingsPage : UserControl
         return sw;
     }
 
+    // Pinned apps on other taskbars: off / the same on every taskbar / separate for each taskbar.
+    private void BuildPinsSetting()
+    {
+        foreach (var m in PinsModes) _pins.Items.Add(S.Get("Pins_" + m));
+        _pins.IsEnabled = false;
+        AutomationProperties.SetName(_pins, S.Get("Pins_Title"));
+        _pins.SelectionChanged += async (_, _) =>
+        {
+            if (_svc.Settings is not { } cur || _pins.SelectedIndex < 0) return;
+            var next = cur with { TaskbarPins = PinsModes[_pins.SelectedIndex] };
+            if (next == cur) return;
+            _autostart.IsEnabled = _winA.IsEnabled = _pins.IsEnabled = _symbols.IsEnabled = false;
+            try { await _svc.SetSettings(next); }
+            finally { RenderSettings(); }
+        };
+        GeneralPanel.Children.Add(Ui.SettingRow(S.Get("Pins_Title"), S.Get("Pins_Description"), _pins,
+            Ui.Glyph("\uE718", size: 18)));
+    }
+
     private ToggleSwitch AddGeneralSetting(string key, string glyph, Func<AppSettings, bool, AppSettings> apply)
     {
         var sw = BuildSettingSwitch(key, apply);
@@ -219,7 +241,7 @@ public sealed partial class SettingsPage : UserControl
         if (_svc.Settings is not { } s) return;
         _autostart.IsOn = s.Autostart;
         _winA.IsOn = s.WinAFollowsCursor;
-        _pins.IsOn = s.PinsOnAllTaskbars;
+        _pins.SelectedIndex = Math.Max(0, Array.IndexOf(PinsModes, s.TaskbarPins));
         _symbols.IsOn = s.SymbolsAllowDownload;
         _autostart.IsEnabled = _winA.IsEnabled = _pins.IsEnabled = _symbols.IsEnabled = true;
     }

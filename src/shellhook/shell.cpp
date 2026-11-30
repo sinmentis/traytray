@@ -1,4 +1,4 @@
-// traytray_shell.dll lifecycle: one DLL for explorer.exe and ShellHost.exe (docs/architecture.md).
+// traytray_shell.dll lifecycle: one DLL for explorer.exe, ShellHost.exe and sihost.exe (docs/architecture.md).
 //  * reads Local\TrayTray.ShellState, writes its Local\TrayTray.ShellStatus slot (observed state only)
 //  * refuses (and leaves native) on sentinel, pre-signaled kill switch, missing controller/state, unknown host,
 //    or failed symbol resolution/self-test (D1 auto-adapt)
@@ -32,7 +32,10 @@ bool g_verbose;
 
 void OpenLog() {
     std::wstring dir = SubDir(L"logs");
-    const wchar_t* name = g_host == HostKind::Explorer ? L"explorer" : g_host == HostKind::ShellHost ? L"shellhost" : L"other";
+    const wchar_t* name = g_host == HostKind::Explorer    ? L"explorer"
+                          : g_host == HostKind::ShellHost ? L"shellhost"
+                          : g_host == HostKind::Sihost    ? L"sihost"
+                                                          : L"other";
     std::wstring path = dir + Format(L"\\shell-%s-%lu.log", name, GetCurrentProcessId());
     g_logFile = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                             OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -165,7 +168,8 @@ Policy PolicyFrom(const ShellState& s) {
     Policy p;
     p.active = s.mode == ShellMode::Active;
     p.winAFollowsCursor = s.winAFollowsCursor != 0;
-    p.pinsOnAllTaskbars = s.pinsOnAllTaskbars != 0;  // independent of the tray layout mode; the controller gates it
+    // Independent of the tray layout mode; the controller gates it.
+    p.taskbarPins = s.taskbarPins <= (uint32_t)TaskbarPins::Separate ? (TaskbarPins)s.taskbarPins : TaskbarPins::Off;
     bool primaryShows = false;
     for (uint32_t i = 0; i < s.monitorCount && i < kMaxMonitors; i++) {
         p.monitors.push_back(s.monitors[i]);
@@ -217,14 +221,14 @@ void PublishExplorerStatus() {
     std::lock_guard lock(g_statusMutex);
     Policy p = CurrentPolicy();
     std::wstring pinsWhy;
-    PinsState pins = PinsCurrentState(&pinsWhy);
+    uint32_t pinsFeatures = 0;
+    PinsState pins = PinsCurrentState(&pinsWhy, &pinsFeatures);
+    // Unavailable, or active but degraded (separate pins fell back to shared)
+    bool pinsProblem = pins == PinsState::Unavailable || (pins == PinsState::Active && !pinsWhy.empty());
+    std::wstring pinsReason = L"pinned apps on other taskbars: " + pinsWhy;
     if (!p.active) {
-        if (pins == PinsState::Unavailable) {
-            WriteSlot(HookState::Degraded, 0, 1, false, L"pinned apps on all taskbars unavailable: " + pinsWhy);
-        } else {
-            WriteSlot(HookState::Ok, pins == PinsState::Active ? FeatPinsAllTaskbars : 0, 1, false,
-                      L"native layout (mode Native)");
-        }
+        WriteSlot(pinsProblem ? HookState::Degraded : HookState::Ok, pinsFeatures, 1, false,
+                  pinsProblem ? pinsReason : L"native layout (mode Native)");
         return;
     }
     int copies = g_lastTrays - (g_lastPrimaryHidden ? 0 : 1);
@@ -232,11 +236,10 @@ void PublishExplorerStatus() {
     for (auto& m : p.monitors) {
         if ((m.flags & MonShowTray) && !(m.flags & MonPrimary) && LiveMonitorRect(m.rect)) expected++;
     }
-    uint32_t features = 0;
+    uint32_t features = pinsFeatures;
     if (copies > 0) features |= FeatTrayCopy | FeatOverflow;
     if (g_lastPrimaryHidden) features |= FeatHidePrimary;
     if (g_imeInstalled && copies > 0) features |= FeatIme;
-    if (pins == PinsState::Active) features |= FeatPinsAllTaskbars;
     std::wstring reason;
     if (!g_anyApply) {
         reason = L"waiting for the first apply pass";
@@ -248,8 +251,8 @@ void PublishExplorerStatus() {
         reason = L"primary tray kept visible: no usable copied tray";
     } else if (!g_imeInstalled && copies > 0) {
         reason = L"IME flyout redirect unavailable";
-    } else if (pins == PinsState::Unavailable) {
-        reason = L"pinned apps on all taskbars unavailable: " + pinsWhy;
+    } else if (pinsProblem) {
+        reason = pinsReason;
     }
     std::wstring sym = LastSymbolProblem();
     if (reason.empty() && !sym.empty()) reason = sym;
@@ -261,6 +264,11 @@ void PublishShellHostStatus(const std::wstring& reason) {
     uint32_t f = g_hostFeatures;
     if (!(f & FeatQuickSettings) || !p.active || !p.winAFollowsCursor) f &= ~FeatWinA;
     WriteSlot(HookState::Ok, p.active ? f : 0, 0, false, reason);
+}
+
+void PublishSihostStatus() {
+    bool on = PinListActive();
+    WriteSlot(HookState::Ok, on ? FeatPinList : 0, 0, false, on ? L"" : L"idle: separate pins are off");
 }
 
 // ---- lifetime
@@ -313,7 +321,7 @@ bool WaitForQuiescence() {
 [[noreturn]] void Unload(HookState finalState, const std::wstring& reason, bool hooksTouched) {
     bool safe = true;
     // Give taskbar.dll the real MMTaskbarMode back (and let it rebuild natively) while the hooks still exist.
-    if (g_host == HostKind::Explorer) PinsShutdown();
+    if (g_host == HostKind::Explorer || g_host == HostKind::Sihost) PinsShutdown();
     if (hooksTouched) {
         RemoveAllHooks();
         RemoveRemainingSubclasses();
@@ -338,7 +346,7 @@ void RunExplorer(const ShellState& initial) {
     bool pinsAvailable = PinsInit();  // optional: only this feature is lost when it fails
     if (!Wh_ApplyHookOperations()) Unload(HookState::Refused, L"Detours could not install the taskbar hooks", true);
     g_imeInstalled = InitIme();
-    TT_LOG(L"pinned apps on all taskbars %s", pinsAvailable ? L"available" : L"unavailable");
+    TT_LOG(L"pinned apps on other taskbars %s", pinsAvailable ? L"available" : L"unavailable");
 
     Policy current = PolicyFrom(initial);
     bool applied = false;
@@ -349,7 +357,7 @@ void RunExplorer(const ShellState& initial) {
     } else {
         TtEnterNativeMode(false);
     }
-    PinsSetActive(current.pinsOnAllTaskbars);
+    PinsSetMode(current.taskbarPins);
     PublishExplorerStatus();
     TT_LOG(L"running (mode %s)", current.active ? L"active" : L"native");
 
@@ -384,7 +392,7 @@ void RunExplorer(const ShellState& initial) {
         Policy next = PolicyFrom(s);
         bool same = SamePolicy(next, current);
         SetPolicy(s);
-        PinsSetActive(next.pinsOnAllTaskbars);
+        PinsSetMode(next.taskbarPins);
         if (same) {
             current = next;
             PublishExplorerStatus();
@@ -505,12 +513,44 @@ void RunShellHost(const ShellState&) {
     Unload(HookState::Unloading, L"unloaded: " + why, true);
 }
 
+// ---- sihost.exe: only the pin list (unpin from one taskbar asks Explorer first)
+void RunSihost(const ShellState& initial) {
+    WriteSlot(HookState::Starting, 0, 0, false, L"installing hooks");
+    std::wstring reason;
+    if (!PinListInit(&reason)) Unload(HookState::Refused, L"refused: pin list hooks unavailable: " + reason, true);
+    if (!Wh_ApplyHookOperations()) Unload(HookState::Refused, L"Detours could not install the pin list hooks", true);
+    PinListSetMode(PolicyFrom(initial).taskbarPins);
+    PublishSihostStatus();
+    TT_LOG(L"running (pin list hooks installed)");
+    std::wstring why;
+    for (;;) {
+        HANDLE waits[] = {g_killSwitch, g_controller, g_stateChanged};
+        DWORD w = WaitForMultipleObjects(3, waits, FALSE, 2000);
+        if (StopRequested(&why)) break;
+        if (w != WAIT_OBJECT_0 + 2) continue;
+        ShellState s;
+        if (!ReadState(&s) || static_cast<uint32_t>(s.generation) == g_policyGeneration.load()) continue;
+        if (!OpenController(s.controllerPid)) {
+            why = L"controller exited";
+            break;
+        }
+        SetPolicy(s);
+        PinListSetMode(PolicyFrom(s).taskbarPins);
+        PublishSihostStatus();
+    }
+    TT_LOG(L"stopping: %s", why.c_str());
+    WriteSlot(HookState::Unloading, 0, 0, false, why);
+    Unload(HookState::Unloading, L"unloaded: " + why, true);
+}
+
 DWORD WINAPI MainThread(void*) {
     wchar_t exe[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, exe, MAX_PATH);
     const wchar_t* name = wcsrchr(exe, L'\\') ? wcsrchr(exe, L'\\') + 1 : exe;
-    g_host = !_wcsicmp(name, L"explorer.exe") ? HostKind::Explorer : !_wcsicmp(name, L"ShellHost.exe") ? HostKind::ShellHost
-                                                                                                       : HostKind::None;
+    g_host = !_wcsicmp(name, L"explorer.exe")    ? HostKind::Explorer
+             : !_wcsicmp(name, L"ShellHost.exe") ? HostKind::ShellHost
+             : !_wcsicmp(name, L"sihost.exe")    ? HostKind::Sihost
+                                                 : HostKind::None;
     wchar_t ns[32] = {};
     if (GetEnvironmentVariableW(L"TRAYTRAY_TEST_NS", ns, ARRAYSIZE(ns)) && ns[0]) g_ns = std::wstring(L".") + ns;
     OpenLog();
@@ -544,6 +584,7 @@ DWORD WINAPI MainThread(void*) {
 
     SetPolicy(s);
     if (g_host == HostKind::Explorer) RunExplorer(s);
+    if (g_host == HostKind::Sihost) RunSihost(s);
     RunShellHost(s);
     return 0;
 }

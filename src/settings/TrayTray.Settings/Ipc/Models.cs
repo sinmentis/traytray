@@ -93,19 +93,19 @@ public sealed record IconList(
     }
 }
 
-public sealed record AppSettings(bool Autostart, bool WinAFollowsCursor, bool PinsOnAllTaskbars, bool SymbolsAllowDownload)
+public sealed record AppSettings(bool Autostart, bool WinAFollowsCursor, string TaskbarPins, bool SymbolsAllowDownload)
 {
     public static AppSettings Parse(JsonNode? n) => new(
         ControllerState.Bool(n?["autostart"]),
         ControllerState.Bool(n?["winAFollowsCursor"], true),
-        ControllerState.Bool(n?["pinsOnAllTaskbars"], true),
+        n?["taskbarPins"] is JsonValue p && p.TryGetValue<string>(out var pins) ? pins : "separate",
         ControllerState.Bool(n?["symbolsAllowDownload"]));
 
     public JsonObject ToJson() => new()
     {
         ["autostart"] = Autostart,
         ["winAFollowsCursor"] = WinAFollowsCursor,
-        ["pinsOnAllTaskbars"] = PinsOnAllTaskbars,
+        ["taskbarPins"] = TaskbarPins,
         ["symbolsAllowDownload"] = SymbolsAllowDownload,
     };
 }

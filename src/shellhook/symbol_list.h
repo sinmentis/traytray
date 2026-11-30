@@ -61,6 +61,44 @@ inline constexpr wchar_t kCImmersiveTaskItemVftable[] = LR"(const CImmersiveTask
 inline constexpr wchar_t kCTaskBandLaunch[] =
     LR"(public: virtual long __cdecl CTaskBand::Launch(struct ITaskGroup *,struct tagPOINT const &,enum LaunchFromTaskbarOptions))";
 inline constexpr wchar_t kCTaskBandHandleMonitorChanged[] = LR"(protected: void __cdecl CTaskBand::_HandleMonitorChanged(struct HWND__ *))";
+// separate pins per taskbar (jump list, pin events)
+inline constexpr wchar_t kCTaskGroupUpdateFlags[] = LR"(public: virtual long __cdecl CTaskGroup::UpdateFlags(unsigned long,unsigned long))";
+inline constexpr wchar_t kCTaskListWndShowJumpView[] =
+    LR"(public: virtual long __cdecl CTaskListWnd::ShowJumpView(struct ITaskGroup *,struct ITaskItem *,bool))";
+inline constexpr wchar_t kCTaskBandEnumPinnedItems[] = LR"(protected: long __cdecl CTaskBand::_EnumPinnedItems(bool,bool,bool))";
+inline constexpr wchar_t kCTaskListWndSetRelativeTaskOrder[] =
+    LR"(public: virtual void __cdecl CTaskListWnd::SetRelativeTaskOrder(struct ITaskGroup *,int))";
+inline constexpr wchar_t kCTaskListWndHandleTaskGroupPinned[] =
+    LR"(public: virtual void __cdecl CTaskListWnd::HandleTaskGroupPinned(struct ITaskGroup *))";
+inline constexpr wchar_t kCTaskListWndHandleTaskGroupUnpinned[] =
+    LR"(public: virtual void __cdecl CTaskListWnd::HandleTaskGroupUnpinned(struct ITaskGroup *))";
+inline constexpr wchar_t kCTaskBandInsertPinnedItem[] =
+    LR"(public: virtual long __cdecl CTaskBand::InsertPinnedItem(struct ITaskListUI *,struct IDataObject *,struct ITaskGroup *,int))";
+// button order per taskbar
+inline constexpr wchar_t kCTaskGroupGetVisualOrder[] = LR"(public: virtual int __cdecl CTaskGroup::GetVisualOrder(void))";
+inline constexpr wchar_t kCTaskListWndUpdateVisualTaskOrder[] =
+    LR"(public: virtual void __cdecl CTaskListWnd::UpdateVisualTaskOrder(struct ITaskGroup *,int))";
+inline constexpr wchar_t kCTaskListWndCreateTBGroup[] =
+    LR"(protected: struct ITaskBtnGroup * __cdecl CTaskListWnd::_CreateTBGroup(struct ITaskGroup *,int))";
+inline constexpr wchar_t kCTaskListWndPersistVisualOrder[] = LR"(protected: void __cdecl CTaskListWnd::_PersistVisualOrder(void))";
+
+// ---- Taskbar.View.dll (explorer, pins: drag a pin to another taskbar, label fix; all optional)
+inline constexpr wchar_t kTaskListButtonDragStarted[] =
+    LR"(private: void __cdecl winrt::Taskbar::implementation::TaskListButton::OnDragStartedGesture(struct winrt::Windows::Foundation::Point))";
+inline constexpr wchar_t kTaskListButtonDragCompleted[] =
+    LR"(private: void __cdecl winrt::Taskbar::implementation::TaskListButton::OnDragCompletedGesture(void))";
+inline constexpr wchar_t kTaskListButtonGetPositionInSet[] =
+    LR"(public: int __cdecl winrt::Taskbar::implementation::TaskListButton::GetPositionInSet(void))";
+inline constexpr wchar_t kTaskListButtonHasLabel[] = LR"(public: void __cdecl winrt::Taskbar::implementation::TaskListButton::HasLabel(bool))";
+inline constexpr wchar_t kTaskListButtonPrepared[] = LR"(public: void __cdecl winrt::Taskbar::implementation::TaskListButton::Prepared(bool))";
+
+// ---- twinui.pcshell.dll (sihost.exe and explorer, separate pins: unpin from one taskbar only; all optional)
+inline constexpr wchar_t kCPinnedListGetAppIDForPinnedItem[] =
+    LR"(public: virtual long __cdecl CPinnedList::GetAppIDForPinnedItem(struct _ITEMIDLIST const __unaligned *,unsigned short * *))";
+inline constexpr wchar_t kCPinnedListModify[] =
+    LR"(public: virtual long __cdecl CPinnedList::Modify(struct _ITEMIDLIST const __unaligned *,struct _ITEMIDLIST const __unaligned *,enum PINNEDLISTMODIFYCALLER))";
+inline constexpr wchar_t kPinManagerPinItemFromTrustedCaller[] =
+    LR"(public: virtual long __cdecl winrt::Windows::Internal::Shell::implementation::PinManager::PinItemFromTrustedCaller(struct _ITEMIDLIST const __unaligned *,enum PINNEDLISTMODIFYCALLER))";
 
 // ---- SystemTray.dll (Taskbar.View.dll before 2604.x; explorer, all optional: a drifted one loses only that fix)
 inline constexpr wchar_t kGetInvocationPointRelativeToScreen[] =
@@ -105,6 +143,10 @@ inline constexpr Required kTaskbarDll[] = {
     {kCTaskBtnGroupGetTaskItem, true},     {kCWindowTaskItemGetWindow, true},       {kCWindowTaskItemVftable, true},
     {kCImmersiveTaskItemGetWindow, true},  {kCImmersiveTaskItemVftable, true},      {kCTaskBandLaunch, true},
     {kCTaskBandHandleMonitorChanged, true},
+    {kCTaskGroupUpdateFlags, true},        {kCTaskListWndShowJumpView, true},       {kCTaskBandEnumPinnedItems, true},
+    {kCTaskListWndSetRelativeTaskOrder, true}, {kCTaskListWndHandleTaskGroupPinned, true},
+    {kCTaskListWndHandleTaskGroupUnpinned, true}, {kCTaskBandInsertPinnedItem, true}, {kCTaskGroupGetVisualOrder, true},
+    {kCTaskListWndUpdateVisualTaskOrder, true}, {kCTaskListWndCreateTBGroup, true}, {kCTaskListWndPersistVisualOrder, true},
 };
 
 inline constexpr Required kSystemTrayDll[] = {
@@ -120,6 +162,22 @@ inline constexpr Required kControlCenterDll[] = {
     {kShowAndPositionWindow, false},
 };
 
+// Taskbar.View.dll: the SystemTray names (builds before 2604.x) plus the task button names used by the pins feature.
+inline constexpr Required kTaskbarViewDll[] = {
+    {kGetInvocationPointRelativeToScreen, true}, {kGetIconBoundsRelativeToScreen, true},
+    {kGetScreenRectFromXamlElement, true},       {kDragDropScreenRectForElement, true},
+    {kDragDropElementPointToScreenPoint, true},  {kDragDropHitTestChevron, true},
+    {kTaskListButtonDragStarted, true},          {kTaskListButtonDragCompleted, true},
+    {kTaskListButtonGetPositionInSet, true},     {kTaskListButtonHasLabel, true},
+    {kTaskListButtonPrepared, true},
+};
+
+inline constexpr Required kTwinuiPcshellDll[] = {
+    {kCPinnedListGetAppIDForPinnedItem, true},
+    {kCPinnedListModify, true},
+    {kPinManagerPinItemFromTrustedCaller, true},
+};
+
 // Images whose caches the controller prepares (src/controller/symbols.cpp SymbolImages) and what the DLL needs
 // from each. explorer.exe/ShellHost.exe need nothing today: their bundled caches are empty files, which only tell
 // the controller there is nothing to resolve.
@@ -132,8 +190,9 @@ struct ImageSymbols {
 inline constexpr ImageSymbols kImages[] = {
     {L"taskbar.dll", kTaskbarDll, sizeof(kTaskbarDll) / sizeof(kTaskbarDll[0])},
     {L"systemtray.dll", kSystemTrayDll, sizeof(kSystemTrayDll) / sizeof(kSystemTrayDll[0])},
-    {L"taskbar.view.dll", kSystemTrayDll, sizeof(kSystemTrayDll) / sizeof(kSystemTrayDll[0])},
+    {L"taskbar.view.dll", kTaskbarViewDll, sizeof(kTaskbarViewDll) / sizeof(kTaskbarViewDll[0])},
     {L"controlcenter.dll", kControlCenterDll, sizeof(kControlCenterDll) / sizeof(kControlCenterDll[0])},
+    {L"twinui.pcshell.dll", kTwinuiPcshellDll, sizeof(kTwinuiPcshellDll) / sizeof(kTwinuiPcshellDll[0])},
     {L"explorer.exe", nullptr, 0},
     {L"shellhost.exe", nullptr, 0},
 };

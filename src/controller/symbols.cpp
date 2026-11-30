@@ -188,7 +188,8 @@ std::vector<std::wstring> SymbolImages() {
   std::wstring core = w + L"\\SystemApps\\MicrosoftWindows.Client.Core_cw5n1h2txyewy";
   std::vector<std::wstring> all = {
       w + L"\\System32\\taskbar.dll",       core + L"\\SystemTray.dll",          core + L"\\Taskbar.View.dll",
-      w + L"\\System32\\ControlCenter.dll", w + L"\\explorer.exe",               w + L"\\System32\\ShellHost.exe"};
+      w + L"\\System32\\ControlCenter.dll", w + L"\\System32\\twinui.pcshell.dll",
+      w + L"\\explorer.exe",                w + L"\\System32\\ShellHost.exe"};
   std::vector<std::wstring> out;
   for (auto& p : all)
     if (GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES) out.push_back(p);

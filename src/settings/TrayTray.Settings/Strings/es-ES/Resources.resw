@@ -74,11 +74,14 @@
   <data name="ControllerVersion" xml:space="preserve"><value>TrayTray {0}</value></data>
   <data name="Host_explorer" xml:space="preserve"><value>Barra de tareas (Explorador)</value></data>
   <data name="Host_shellhost" xml:space="preserve"><value>Configuración rápida (ShellHost)</value></data>
+  <data name="Host_sihost" xml:space="preserve"><value>Lista de anclajes (sihost)</value></data>
   <data name="Feature_trayCopy" xml:space="preserve"><value>bandeja en otros monitores</value></data>
   <data name="Feature_hidePrimary" xml:space="preserve"><value>ocultar bandeja principal</value></data>
   <data name="Feature_quickSettings" xml:space="preserve"><value>Configuración rápida en el monitor activo</value></data>
   <data name="Feature_winA" xml:space="preserve"><value>Win+A sigue al cursor</value></data>
-  <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>apps ancladas en todas las barras</value></data>
+  <data name="Feature_pinsAllTaskbars" xml:space="preserve"><value>apps ancladas en otras barras</value></data>
+  <data name="Feature_pinsSeparate" xml:space="preserve"><value>anclajes propios por barra</value></data>
+  <data name="Feature_pinList" xml:space="preserve"><value>desanclar solo de una barra</value></data>
   <data name="ShowAll_Title" xml:space="preserve"><value>Mostrar automáticamente todos los iconos de aplicaciones</value></data>
   <data name="ShowAll_Description" xml:space="preserve"><value>Muestra automáticamente los iconos ocultos por defecto y los nuevos. Al desactivarlo vuelven a ocultarse, conservando los que cambiaste manualmente.</value></data>
   <data name="IconsListSummary" xml:space="preserve"><value>Iconos de aplicaciones ({0} · {1} siempre visibles)</value></data>
@@ -103,8 +106,11 @@
   <data name="Autostart_Description" xml:space="preserve"><value>Inicia TrayTray al iniciar sesión.</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A abre Configuración rápida en el monitor bajo el cursor</value></data>
   <data name="WinA_Description" xml:space="preserve"><value>Se usa si ese monitor muestra una bandeja; de lo contrario se usa el primer monitor con bandeja.</value></data>
-  <data name="Pins_Title" xml:space="preserve"><value>Mostrar las aplicaciones ancladas en todas las barras de tareas</value></data>
-  <data name="Pins_Description" xml:space="preserve"><value>Los botones de ventana siguen respetando «Al usar varias pantallas, mostrar las aplicaciones de la barra de tareas en» de Configuración de Windows. Al hacer clic en una aplicación anclada que ya se está ejecutando, su ventana pasa al frente; Mayús+clic abre una ventana nueva.</value></data>
+  <data name="Pins_Title" xml:space="preserve"><value>Aplicaciones ancladas en otras barras de tareas</value></data>
+  <data name="Pins_Description" xml:space="preserve"><value>Independientes: anclar o desanclar solo afecta a la barra de tareas donde lo hagas, cada barra conserva su propio orden y puedes arrastrar un anclaje a otra barra para moverlo. Las aplicaciones ancladas antes siguen en la barra principal. Los botones de ventana siguen respetando «Al usar varias pantallas, mostrar las aplicaciones de la barra de tareas en» de Configuración de Windows. Al hacer clic en una aplicación anclada que ya se está ejecutando, su ventana pasa al frente; Mayús+clic abre una ventana nueva.</value></data>
+  <data name="Pins_off" xml:space="preserve"><value>Desactivado (predeterminado de Windows)</value></data>
+  <data name="Pins_shared" xml:space="preserve"><value>Iguales en todas las barras</value></data>
+  <data name="Pins_separate" xml:space="preserve"><value>Independientes en cada barra</value></data>
   <data name="Symbols_Title" xml:space="preserve"><value>Permitir la descarga de símbolos de Windows</value></data>
   <data name="Symbols_Description" xml:space="preserve"><value>Tras una actualización de Windows, TrayTray puede necesitar archivos de símbolos compatibles para seguir funcionando. Si lo permites, se descargan del servidor público de Microsoft (msdl.microsoft.com). La solicitud solo incluye la identidad de archivos del sistema (nombre y hash de compilación), sin datos personales. Si está desactivado, solo se usan símbolos incluidos y TrayTray vuelve al diseño nativo tras una actualización no compatible.</value></data>
   <data name="Limit_WinN" xml:space="preserve"><value>Win+N siempre abre el centro de notificaciones en el monitor principal (limitación de Windows). Hacer clic en el reloj o la campana de otro monitor lo abre allí.</value></data>

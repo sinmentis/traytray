@@ -95,9 +95,9 @@ int Status() {
   if (smap) {
     if (auto* s = static_cast<const ShellState*>(MapViewOfFile(smap, FILE_MAP_READ, 0, 0, sizeof(ShellState)))) {
       Print(L"shell state:      v%u gen=%ld mode=%s controllerPid=%u hidePrimaryTray=%u winAFollowsCursor=%u "
-            L"pinsOnAllTaskbars=%u\n",
+            L"taskbarPins=%u\n",
             s->version, s->generation, s->mode == ShellMode::Active ? L"active" : L"native", s->controllerPid,
-            s->hidePrimaryTray, s->winAFollowsCursor, s->pinsOnAllTaskbars);
+            s->hidePrimaryTray, s->winAFollowsCursor, s->taskbarPins);
       for (uint32_t i = 0; i < s->monitorCount && i < kMaxMonitors; ++i) {
         const auto& m = s->monitors[i];
         Print(L"  monitor %u:      [%ld,%ld,%ld,%ld] dpi=%u%s%s\n", i, m.rect.left, m.rect.top, m.rect.right,
