@@ -54,3 +54,9 @@ In both modes:
 - **Your Windows settings stay as they are.** TrayTray never changes the Windows setting itself, and the Windows pin list stays one list (separate pins are TrayTray's own record of which taskbar shows what). Pausing or exiting puts the native taskbar back.
 
 This works even if you don't move the tray to another monitor. It needs **Show my taskbar on all displays** turned on.
+
+## Support
+
+If TrayTray is useful to you, you can buy me a coffee on Ko-fi.
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/sinmentis)
