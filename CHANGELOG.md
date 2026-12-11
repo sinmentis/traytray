@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-11
+
+### Fixed
+- Bundled symbol caches for the Windows 11 26300.10248 shell (December 2026 update, KB5137299): `taskbar.dll`, `twinui.pcshell.dll` and `explorer.exe`. Without them the hook DLL unloaded itself on this build when symbol downloads were off, so TrayTray kept running but did nothing.
+
 ## [2.6.1] - 2026-12-01
 
 ### Fixed
@@ -89,7 +94,9 @@ First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [d
 - Recovery: emergency hotkey (Ctrl+Alt+Shift+F12), `--restore`, crash-loop protection, automatic re-injection after Explorer restarts.
 - Settings window in English and Simplified Chinese.
 
-[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.6.0...HEAD
+[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.6.2...HEAD
+[2.6.2]: https://github.com/sinmentis/traytray/releases/tag/v2.6.2
+[2.6.1]: https://github.com/sinmentis/traytray/releases/tag/v2.6.1
 [2.6.0]: https://github.com/sinmentis/traytray/releases/tag/v2.6.0
 [2.5.0]: https://github.com/sinmentis/traytray/releases/tag/v2.5.0
 [2.4.0]: https://github.com/sinmentis/traytray/releases/tag/v2.4.0

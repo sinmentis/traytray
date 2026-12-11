@@ -5,6 +5,7 @@
 | Windows | Architecture | Status |
 |---|---|---|
 | Windows 11 Insider build 26300.10075 | x64 | Tested on two monitors with mixed DPI (3840×2160 at 150 % and 1920×1080 at 100 %) |
+| Windows 11 Insider build 26300.10248 | x64 | Bundled symbol caches; hooks verified on three monitors |
 | Windows 11 24H2 / 25H2 (26100.x) | x64 | Not yet tested |
 | Windows 11 23H2 | x64 | Not yet tested |
 | Windows 10 22H2 | x64 | Not supported |
