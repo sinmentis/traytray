@@ -14,6 +14,10 @@ winget install sinmentis.TrayTray
 
 Prefer a portable copy? [Download the latest Windows x64 release](https://github.com/sinmentis/traytray/releases/latest). Choose `TrayTray-<version>-win-x64.zip`, not the debugging symbols archive. Extract the whole ZIP before running `traytray.exe` so its companion files stay together.
 
+TrayTray follows the Windows display language by default. In **Settings > Display language**, you can choose English, Simplified Chinese, Japanese, Spanish, or German instead. Reopen Settings to apply the change to that window.
+
+TrayTray downloads matching system symbols from Microsoft when needed, unless **Allow downloading Windows symbols** is already off in your saved settings.
+
 ### Update TrayTray
 
 Choose **Check for updates** in **Settings > About**. If a newer release is available, choose **Update to &lt;version&gt;** (also shown in the tray icon menu). TrayTray downloads it from GitHub Releases and verifies its SHA-256 checksum. It then closes, replaces its files and starts again. If the new version does not start, the previous one is restored. A copy installed with WinGet is updated the same way, so it gets a new release as soon as it is on GitHub. A copy in a folder that needs administrator rights, such as `Program Files`, asks for permission first. TrayTray never checks for updates on its own.

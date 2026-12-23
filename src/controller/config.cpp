@@ -8,6 +8,10 @@ namespace tt {
 
 bool IsTaskbarPinsMode(const std::string& s) { return s == "off" || s == "shared" || s == "separate"; }
 
+bool IsUiLanguage(const std::string& s) {
+  return s == "system" || s == "en-US" || s == "zh-CN" || s == "ja-JP" || s == "es-ES" || s == "de-DE";
+}
+
 json::Value ConfigToJson(const Config& c) {
   json::Value v = json::Value::MakeObject();
   v["version"] = c.version;
@@ -20,6 +24,7 @@ json::Value ConfigToJson(const Config& c) {
   v["winAFollowsCursor"] = c.winAFollowsCursor;
   v["taskbarPins"] = c.taskbarPins;
   v["symbolsAllowDownload"] = c.symbolsAllowDownload;
+  v["uiLanguage"] = c.uiLanguage;
   v["autostart"] = c.autostart;
   json::Value known = json::Value::MakeObject();
   for (const auto& k : c.knownMonitors) {
@@ -50,6 +55,8 @@ Config ConfigFromJson(const json::Value& v) {
   if (const json::Value& pins = v.Get("taskbarPins"); pins.IsString() && IsTaskbarPinsMode(pins.AsString()))
     c.taskbarPins = pins.AsString();
   c.symbolsAllowDownload = v.Get("symbolsAllowDownload").AsBool(c.symbolsAllowDownload);
+  if (const json::Value& lang = v.Get("uiLanguage"); lang.IsString() && IsUiLanguage(lang.AsString()))
+    c.uiLanguage = lang.AsString();
   c.autostart = v.Get("autostart").AsBool(c.autostart);
   for (const auto& [id, e] : v.Get("knownMonitors").Members()) {
     Config::KnownMonitor k;

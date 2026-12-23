@@ -8,7 +8,7 @@ namespace TrayTray.Settings;
 
 public static partial class Program
 {
-    /// <summary>Command line: [--page layout|icons|settings] [--lang en-US|zh-CN|ja-JP|es-ES|de-DE] [--pipe name] [--trace file]</summary>
+    /// <summary>Command line: [--page layout|icons|settings] [--lang system|en-US|zh-CN|ja-JP|es-ES|de-DE] [--pipe name] [--trace file]</summary>
     public static string Arg(string name)
     {
         var argv = Environment.GetCommandLineArgs();
@@ -32,7 +32,9 @@ public static partial class Program
         if (RedirectToExistingInstance())
             return 0;
 
-        if (Arg("--lang") is { Length: > 0 } lang)
+        var lang = Arg("--lang");
+        if (lang.Length == 0) lang = AppLanguage.Load();
+        if (lang != AppLanguage.System)
             Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = lang;
 
         Application.Start(p =>

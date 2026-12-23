@@ -119,7 +119,8 @@ static void TestConfig() {
   c.showAll = true;
   c.winAFollowsCursor = false;
   c.taskbarPins = "shared";
-  c.symbolsAllowDownload = true;
+  c.symbolsAllowDownload = false;
+  c.uiLanguage = "zh-CN";
   c.autostart = true;
   Config::KnownMonitor k;
   k.id = "m1";
@@ -137,7 +138,7 @@ static void TestConfig() {
   Config d = ConfigFromJson(empty);
   CHECK(d == Config());
   CHECK(d.enabled && !d.hidePrimaryTray && !d.showAll && d.winAFollowsCursor && d.taskbarPins == "separate" &&
-        !d.symbolsAllowDownload);
+        d.symbolsAllowDownload && d.uiLanguage == "system");
   json::Value bad;
   CHECK(json::Parse("{\"enabled\":\"yes\",\"trayMonitors\":[1,\"a\",\"a\"],\"icons\":5}", &bad));
   Config b = ConfigFromJson(bad);
@@ -145,6 +146,11 @@ static void TestConfig() {
   json::Value pins;
   CHECK(json::Parse("{\"taskbarPins\":\"everywhere\"}", &pins));
   CHECK(ConfigFromJson(pins).taskbarPins == "separate");  // unknown mode keeps the default
+  for (const char* invalid : {R"({"uiLanguage":"fr-FR"})", R"({"uiLanguage":42})"}) {
+    json::Value language;
+    CHECK(json::Parse(invalid, &language));
+    CHECK(ConfigFromJson(language).uiLanguage == "system");
+  }
   wchar_t tmp[MAX_PATH];
   GetTempPathW(MAX_PATH, tmp);
   std::wstring path = std::wstring(tmp) + L"traytray-test-config.json";

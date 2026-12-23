@@ -106,6 +106,9 @@
   <data name="Autostart_Description" xml:space="preserve"><value>Inicia TrayTray al iniciar sesión.</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A abre Configuración rápida en el monitor bajo el cursor</value></data>
   <data name="WinA_Description" xml:space="preserve"><value>Se usa si ese monitor muestra una bandeja; de lo contrario se usa el primer monitor con bandeja.</value></data>
+  <data name="Language_Title" xml:space="preserve"><value>Idioma de visualización</value></data>
+  <data name="Language_Description" xml:space="preserve"><value>Elige el idioma de TrayTray. Vuelve a abrir esta ventana para aplicar el cambio aquí.</value></data>
+  <data name="Language_System" xml:space="preserve"><value>Usar el idioma de Windows</value></data>
   <data name="Pins_Title" xml:space="preserve"><value>Aplicaciones ancladas en otras barras de tareas</value></data>
   <data name="Pins_Description" xml:space="preserve"><value>Independientes: anclar o desanclar solo afecta a la barra de tareas donde lo hagas, cada barra conserva su propio orden y puedes arrastrar un anclaje a otra barra para moverlo. Las aplicaciones ancladas antes siguen en la barra principal. Los botones de ventana siguen respetando «Al usar varias pantallas, mostrar las aplicaciones de la barra de tareas en» de Configuración de Windows. Al hacer clic en una aplicación anclada que ya se está ejecutando, su ventana pasa al frente; Mayús+clic abre una ventana nueva.</value></data>
   <data name="Pins_off" xml:space="preserve"><value>Desactivado (predeterminado de Windows)</value></data>

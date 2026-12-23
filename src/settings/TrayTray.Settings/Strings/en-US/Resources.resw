@@ -106,6 +106,9 @@
   <data name="Autostart_Description" xml:space="preserve"><value>Start TrayTray when you sign in.</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A opens Quick Settings on the monitor under the cursor</value></data>
   <data name="WinA_Description" xml:space="preserve"><value>Used when that monitor shows a tray; otherwise the first monitor with a tray is used.</value></data>
+  <data name="Language_Title" xml:space="preserve"><value>Display language</value></data>
+  <data name="Language_Description" xml:space="preserve"><value>Choose the language for TrayTray. Reopen this window to apply the change here.</value></data>
+  <data name="Language_System" xml:space="preserve"><value>Follow Windows</value></data>
   <data name="Pins_Title" xml:space="preserve"><value>Pinned apps on other taskbars</value></data>
   <data name="Pins_Description" xml:space="preserve"><value>Separate: pinning or unpinning applies only to the taskbar you do it on, each taskbar keeps its own order, and you can drag a pin onto another taskbar to move it. Apps pinned before stay on the main taskbar. Window buttons still follow "When using multiple displays, show my taskbar apps on" in Windows Settings. Clicking a pin of an app that is already running brings it to the front; Shift+click opens a new window.</value></data>
   <data name="Pins_off" xml:space="preserve"><value>Off (Windows default)</value></data>

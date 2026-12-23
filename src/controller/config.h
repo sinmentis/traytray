@@ -17,7 +17,8 @@ struct Config {
   bool showAll = false;                   // "icons": {"showAll": ...}
   bool winAFollowsCursor = true;
   std::string taskbarPins = "separate";   // pinned apps on other taskbars: "off" | "shared" | "separate"
-  bool symbolsAllowDownload = false;
+  bool symbolsAllowDownload = true;
+  std::string uiLanguage = "system";
   bool autostart = false;
   // Last known name/rect per monitor id, so configured-but-disconnected monitors can be shown.
   struct KnownMonitor {
@@ -36,6 +37,7 @@ json::Value ConfigToJson(const Config& c);
 // Tolerant: missing or mistyped fields keep their defaults.
 Config ConfigFromJson(const json::Value& v);
 bool IsTaskbarPinsMode(const std::string& s);  // "off" | "shared" | "separate"
+bool IsUiLanguage(const std::string& s);      // "system" or a shipped language tag
 
 bool LoadConfig(const std::wstring& path, Config* out);  // false if absent/unreadable (defaults kept)
 bool SaveConfig(const std::wstring& path, const Config& c);

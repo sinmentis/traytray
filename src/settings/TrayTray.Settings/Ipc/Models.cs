@@ -93,21 +93,28 @@ public sealed record IconList(
     }
 }
 
-public sealed record AppSettings(bool Autostart, bool WinAFollowsCursor, string TaskbarPins, bool SymbolsAllowDownload)
+public sealed record AppSettings(bool Autostart, bool WinAFollowsCursor, string TaskbarPins, bool SymbolsAllowDownload,
+    string? UiLanguage)
 {
     public static AppSettings Parse(JsonNode? n) => new(
         ControllerState.Bool(n?["autostart"]),
         ControllerState.Bool(n?["winAFollowsCursor"], true),
         n?["taskbarPins"] is JsonValue p && p.TryGetValue<string>(out var pins) ? pins : "separate",
-        ControllerState.Bool(n?["symbolsAllowDownload"]));
+        ControllerState.Bool(n?["symbolsAllowDownload"], true),
+        ControllerState.Str(n?["uiLanguage"]) is { Length: > 0 } lang ? lang : null);
 
-    public JsonObject ToJson() => new()
+    public JsonObject ToJson()
     {
-        ["autostart"] = Autostart,
-        ["winAFollowsCursor"] = WinAFollowsCursor,
-        ["taskbarPins"] = TaskbarPins,
-        ["symbolsAllowDownload"] = SymbolsAllowDownload,
-    };
+        var settings = new JsonObject
+        {
+            ["autostart"] = Autostart,
+            ["winAFollowsCursor"] = WinAFollowsCursor,
+            ["taskbarPins"] = TaskbarPins,
+            ["symbolsAllowDownload"] = SymbolsAllowDownload,
+        };
+        if (UiLanguage is not null) settings["uiLanguage"] = UiLanguage;
+        return settings;
+    }
 }
 
 /// <summary>"updateStatus" payload. State: idle, checking, upToDate, available, downloading, installing, error.</summary>

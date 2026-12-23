@@ -97,8 +97,8 @@ sealed class Mock
     readonly HashSet<string> _ledger = new();
     readonly object _g = new();
     readonly int _latency;
-    string _pins = "separate";
-    bool _enabled = true, _hidePrimary, _showAll, _autostart, _winA = true, _symbols, _breaker, _rejectNextIcon;
+    string _pins = "separate", _uiLanguage = "system";
+    bool _enabled = true, _hidePrimary, _showAll, _autostart, _winA = true, _symbols = true, _breaker, _rejectNextIcon;
     string _shellState = "ok", _shellReason = "";
     (string code, string msg)? _failNext;
     readonly List<string> _trayMonitors = new();
@@ -223,6 +223,11 @@ sealed class Mock
                     _ledger.Clear();
                     return (IconsResult(), ["iconsChanged"]);
                 case "setSettings":
+                    if (p.ContainsKey("uiLanguage") &&
+                        (p["uiLanguage"] is not JsonValue value || !value.TryGetValue<string>(out var tag) ||
+                         tag is not ("system" or "en-US" or "zh-CN" or "ja-JP" or "es-ES" or "de-DE")))
+                        throw new MockError("invalid_params", "Expected uiLanguage \"system\" or a supported language tag.");
+                    _uiLanguage = p["uiLanguage"]?.GetValue<string>() ?? _uiLanguage;
                     _autostart = p["autostart"]?.GetValue<bool>() ?? _autostart;
                     _winA = p["winAFollowsCursor"]?.GetValue<bool>() ?? _winA;
                     _pins = p["taskbarPins"]?.GetValue<string>() ?? _pins;
@@ -422,6 +427,7 @@ sealed class Mock
     JsonObject SettingsResult() => new()
     {
         ["autostart"] = _autostart, ["winAFollowsCursor"] = _winA, ["taskbarPins"] = _pins, ["symbolsAllowDownload"] = _symbols,
+        ["uiLanguage"] = _uiLanguage,
     };
 
     // ---------------- data sources ----------------

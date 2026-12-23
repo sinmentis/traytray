@@ -591,6 +591,21 @@ S = {
         "Se usa si ese monitor muestra una bandeja; de lo contrario se usa el primer monitor con bandeja.",
         "Gilt, wenn dieser Monitor einen Infobereich zeigt; sonst wird der erste Monitor mit Infobereich verwendet.",
     ),
+    "Language_Title": ("Display language", "显示语言", "表示言語", "Idioma de visualización", "Anzeigesprache"),
+    "Language_Description": (
+        "Choose the language for TrayTray. Reopen this window to apply the change here.",
+        "选择 TrayTray 的显示语言。重新打开设置窗口后，此处的语言会更新。",
+        "TrayTray の表示言語を選びます。このウィンドウに反映するには開き直してください。",
+        "Elige el idioma de TrayTray. Vuelve a abrir esta ventana para aplicar el cambio aquí.",
+        "Wählen Sie die Sprache für TrayTray. Öffnen Sie dieses Fenster erneut, damit die Änderung hier wirksam wird.",
+    ),
+    "Language_System": (
+        "Follow Windows",
+        "跟随 Windows",
+        "Windows に合わせる",
+        "Usar el idioma de Windows",
+        "Windows-Sprache verwenden",
+    ),
     "Pins_Title": (
         "Pinned apps on other taskbars",
         "其他任务栏上的固定应用",

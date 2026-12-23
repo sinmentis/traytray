@@ -11,6 +11,7 @@ public sealed partial class SettingsPage : UserControl
     private readonly ControllerService _svc;
     private readonly string _appVersion;
     private readonly ToggleSwitch _enabled, _autostart, _winA, _symbols;
+    private readonly ComboBox _language = new() { MinWidth = 220, IsEnabled = false };
     private readonly ComboBox _pins = new() { MinWidth = 220 };
     private static readonly string[] PinsModes = { "off", "shared", "separate" };
     private readonly Button _restoreNative;
@@ -22,6 +23,7 @@ public sealed partial class SettingsPage : UserControl
     private readonly Button _installUpdate = new();
     private readonly HyperlinkButton _releaseNotes = new() { Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
     private bool _closing;
+    private bool _savingSettings;
 
     public SettingsPage(ControllerService svc)
     {
@@ -40,6 +42,7 @@ public sealed partial class SettingsPage : UserControl
         MasterPanel.Children.Add(Ui.SettingRow(S.Get("Enabled_Title"), S.Get("Enabled_Description"), _enabled,
             Ui.Glyph("\uE7F4", size: 18)));
 
+        BuildLanguageSetting();
         _autostart = AddGeneralSetting("Autostart", "\uE7E8", (s, on) => s with { Autostart = on });
         BuildPinsSetting();
         _winA = AddGeneralSetting("WinA", "\uE945", (s, on) => s with { WinAFollowsCursor = on });
@@ -190,12 +193,7 @@ public sealed partial class SettingsPage : UserControl
         sw.Toggled += async (_, _) =>
         {
             if (_svc.Settings is not { } cur) return;
-            var next = apply(cur, sw.IsOn);
-            if (next == cur) return;
-            // One write at a time: each request carries the full settings object.
-            _autostart.IsEnabled = _winA.IsEnabled = _pins.IsEnabled = _symbols.IsEnabled = false;
-            try { await _svc.SetSettings(next); }
-            finally { RenderSettings(); }
+            await SaveSettings(apply(cur, sw.IsOn));
         };
         return sw;
     }
@@ -209,14 +207,38 @@ public sealed partial class SettingsPage : UserControl
         _pins.SelectionChanged += async (_, _) =>
         {
             if (_svc.Settings is not { } cur || _pins.SelectedIndex < 0) return;
-            var next = cur with { TaskbarPins = PinsModes[_pins.SelectedIndex] };
-            if (next == cur) return;
-            _autostart.IsEnabled = _winA.IsEnabled = _pins.IsEnabled = _symbols.IsEnabled = false;
-            try { await _svc.SetSettings(next); }
-            finally { RenderSettings(); }
+            await SaveSettings(cur with { TaskbarPins = PinsModes[_pins.SelectedIndex] });
         };
         GeneralPanel.Children.Add(Ui.SettingRow(S.Get("Pins_Title"), S.Get("Pins_Description"), _pins,
             Ui.Glyph("\uE718", size: 18)));
+    }
+
+    private void BuildLanguageSetting()
+    {
+        foreach (var (tag, name) in AppLanguage.Options)
+            _language.Items.Add(tag == AppLanguage.System ? S.Get("Language_System") : name);
+        AutomationProperties.SetName(_language, S.Get("Language_Title"));
+        _language.SelectionChanged += async (_, _) =>
+        {
+            if (_svc.Settings is not { UiLanguage: not null } cur || _language.SelectedIndex < 0) return;
+            await SaveSettings(cur with { UiLanguage = AppLanguage.Options[_language.SelectedIndex].Tag });
+        };
+        GeneralPanel.Children.Add(Ui.SettingRow(S.Get("Language_Title"), S.Get("Language_Description"), _language,
+            Ui.Glyph("\uE774", size: 18)));
+    }
+
+    private async Task SaveSettings(AppSettings next)
+    {
+        // Each request carries the full settings object; don't overlap writes.
+        if (_savingSettings || next == _svc.Settings) return;
+        _savingSettings = true;
+        UpdateSettingsControls();
+        try { await _svc.SetSettings(next); }
+        finally
+        {
+            _savingSettings = false;
+            RenderSettings();
+        }
     }
 
     private ToggleSwitch AddGeneralSetting(string key, string glyph, Func<AppSettings, bool, AppSettings> apply)
@@ -243,6 +265,13 @@ public sealed partial class SettingsPage : UserControl
         _winA.IsOn = s.WinAFollowsCursor;
         _pins.SelectedIndex = Math.Max(0, Array.IndexOf(PinsModes, s.TaskbarPins));
         _symbols.IsOn = s.SymbolsAllowDownload;
-        _autostart.IsEnabled = _winA.IsEnabled = _pins.IsEnabled = _symbols.IsEnabled = true;
+        _language.SelectedIndex = Array.FindIndex(AppLanguage.Options, language => language.Tag == s.UiLanguage);
+        UpdateSettingsControls();
+    }
+
+    private void UpdateSettingsControls()
+    {
+        _autostart.IsEnabled = _winA.IsEnabled = _pins.IsEnabled = _symbols.IsEnabled = !_savingSettings;
+        _language.IsEnabled = !_savingSettings && _svc.Settings?.UiLanguage is not null;
     }
 }

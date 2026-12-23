@@ -106,6 +106,9 @@
   <data name="Autostart_Description" xml:space="preserve"><value>サインイン時に TrayTray を自動起動します。</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A でカーソルがあるモニターにクイック設定を開く</value></data>
   <data name="WinA_Description" xml:space="preserve"><value>そのモニターにトレイが表示されている場合に適用されます。それ以外はトレイがある最初のモニターで開きます。</value></data>
+  <data name="Language_Title" xml:space="preserve"><value>表示言語</value></data>
+  <data name="Language_Description" xml:space="preserve"><value>TrayTray の表示言語を選びます。このウィンドウに反映するには開き直してください。</value></data>
+  <data name="Language_System" xml:space="preserve"><value>Windows に合わせる</value></data>
   <data name="Pins_Title" xml:space="preserve"><value>ほかのタスクバーのピン留めアプリ</value></data>
   <data name="Pins_Description" xml:space="preserve"><value>個別：ピン留めとピン留めの解除は操作したタスクバーだけに適用され、タスクバーごとに並び順が保たれます。ピンをほかのタスクバーにドラッグすると移動できます。以前にピン留めしたアプリはメインのタスクバーに残ります。ウィンドウのボタンは Windows の設定「複数のディスプレイを使用する場合のタスクバー アプリの表示先」に従います。実行中のアプリのピンをクリックするとそのウィンドウが前面に表示されます。Shift キーを押しながらクリックすると新しいウィンドウを開きます。</value></data>
   <data name="Pins_off" xml:space="preserve"><value>オフ（Windows の既定）</value></data>

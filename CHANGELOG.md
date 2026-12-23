@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-24
+
+### Added
+- **Settings > Display language** can follow Windows or use English, Simplified Chinese, Japanese, Spanish, or German. The tray menu updates immediately; reopen Settings to apply the change to that window.
+
+### Changed
+- TrayTray now downloads matching Windows symbols from Microsoft's public symbol server when needed by default. Existing configurations with downloads turned off stay off; enable **Allow downloading Windows symbols** in Settings if you want automatic recovery after a Windows update.
+
 ## [2.6.2] - 2026-12-11
 
 ### Fixed
@@ -94,7 +102,8 @@ First preview release. Tested only on Windows 11 build 26300.10075 (x64); see [d
 - Recovery: emergency hotkey (Ctrl+Alt+Shift+F12), `--restore`, crash-loop protection, automatic re-injection after Explorer restarts.
 - Settings window in English and Simplified Chinese.
 
-[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.6.2...HEAD
+[Unreleased]: https://github.com/sinmentis/traytray/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/sinmentis/traytray/releases/tag/v2.7.0
 [2.6.2]: https://github.com/sinmentis/traytray/releases/tag/v2.6.2
 [2.6.1]: https://github.com/sinmentis/traytray/releases/tag/v2.6.1
 [2.6.0]: https://github.com/sinmentis/traytray/releases/tag/v2.6.0

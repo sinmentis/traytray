@@ -160,6 +160,9 @@ class Controller {
   void Balloon(const std::wstring& title, const std::wstring& text, DWORD flags = NIIF_WARNING);
   void OpenSettings();
   std::wstring StatusText() const;
+  const wchar_t* Tr(const wchar_t* en, const wchar_t* zh, const wchar_t* ja, const wchar_t* es,
+                    const wchar_t* de) const;
+  const wchar_t* NoticeText() const;
 
   // updates
   json::Value UpdateJson() const;
@@ -197,7 +200,8 @@ class Controller {
   std::wstring shellDll_;
   HICON trayIcon_ = nullptr;
   bool trayAdded_ = false;
-  std::wstring notice_;
+  enum class Notice { None, CrashProtection, EmergencyRestore, HotkeyUnavailable };
+  Notice notice_ = Notice::None;
   ULONGLONG fastPollUntil_ = 0;
   UpdateInfo upd_;
 
@@ -298,7 +302,7 @@ json::Value RectJson(const RECT& r) {
   return a;
 }
 
-// User-visible controller text follows the Windows display language like the settings UI
+// Without an override, controller text follows the Windows display language
 // (English, Simplified Chinese, Japanese, Spanish, German; fallback English).
 enum class UiLang { En = 0, Zh = 1, Ja = 2, Es = 3, De = 4 };
 
@@ -315,7 +319,15 @@ UiLang CurrentUiLang() {
   return lang;
 }
 
-const wchar_t* Tr(const wchar_t* en, const wchar_t* zh, const wchar_t* ja, const wchar_t* es, const wchar_t* de) {
+const wchar_t* Controller::Tr(const wchar_t* en, const wchar_t* zh, const wchar_t* ja, const wchar_t* es,
+                              const wchar_t* de) const {
+  if (cfg_.uiLanguage != "system") {
+    if (cfg_.uiLanguage == "zh-CN") return zh;
+    if (cfg_.uiLanguage == "ja-JP") return ja;
+    if (cfg_.uiLanguage == "es-ES") return es;
+    if (cfg_.uiLanguage == "de-DE") return de;
+    return en;
+  }
   switch (CurrentUiLang()) {
     case UiLang::Zh: return zh;
     case UiLang::Ja: return ja;
@@ -627,12 +639,7 @@ void Controller::Trip(const std::wstring& why) {
   Log(kComp, L"sentinel written=%d kill switch signaled=%d; controller stays running in native mode", s, k);
   WriteShellState();
   KillTimer(wnd_, T_POLL);
-  notice_ = Tr(L"Crash protection stopped TrayTray: Explorer restarted repeatedly after injection. Native taskbar "
-               L"restored. Choose Resume TrayTray to try again.",
-               L"崩溃保护已停止 TrayTray：注入后资源管理器反复重启。已回到原生任务栏。选择“继续运行”可重试。",
-               L"クラッシュ保護により TrayTray を停止しました：適用後にエクスプローラーが繰り返し再起動されました。標準のタスクバーに戻しました。「TrayTray を再開」で再試行できます。",
-               L"La protección contra fallos detuvo TrayTray: el Explorador se reinició repetidamente. Se restauró la barra de tareas nativa. Elige Reanudar TrayTray para reintentar.",
-               L"Absturzschutz hat TrayTray gestoppt: Der Explorer wurde wiederholt neu gestartet. Die native Taskleiste wurde wiederhergestellt. Wählen Sie „TrayTray fortsetzen“, um es erneut zu versuchen.");
+  notice_ = Notice::CrashProtection;
   Spawn(
       [](LPVOID p) -> DWORD {
         HWND wnd = (HWND)p;
@@ -679,7 +686,7 @@ void Controller::Resume() {
   }
   tripped_ = false;
   quickDeaths_.clear();
-  notice_.clear();
+  notice_ = Notice::None;
   for (auto& t : targets_) t.attempted = false;
   injectionGate_->Cancel();
   // Hooks from before the pause are gone: re-arm the kill switch now so status tools show "clear".
@@ -713,11 +720,7 @@ void Controller::EmergencyRestore() {
     return;
   }
   Log(kComp, L"HOTKEY Ctrl+Alt+Shift+F12 -> emergency restore");
-  notice_ = Tr(L"Emergency restore (Ctrl+Alt+Shift+F12): native taskbar restored. Choose Resume TrayTray to re-enable.",
-               L"紧急恢复（Ctrl+Alt+Shift+F12）：已回到原生任务栏。选择“继续运行”可重新启用。",
-               L"緊急復元（Ctrl+Alt+Shift+F12）：標準のタスクバーに戻しました。「TrayTray を再開」で再度有効にできます。",
-               L"Restauración de emergencia (Ctrl+Alt+Shift+F12): barra de tareas nativa restaurada. Elige Reanudar TrayTray para reactivar.",
-               L"Notfallwiederherstellung (Strg+Alt+Umschalt+F12): Native Taskleiste wiederhergestellt. Wählen Sie „TrayTray fortsetzen“ zum Reaktivieren.");
+  notice_ = Notice::EmergencyRestore;
   UnloadHooks();
   WriteShellState();  // mode stays as configured; the sentinel + kill switch stop the hooks
   Spawn(
@@ -866,6 +869,7 @@ json::Value Controller::SettingsJson() {
   s["winAFollowsCursor"] = cfg_.winAFollowsCursor;
   s["taskbarPins"] = cfg_.taskbarPins;
   s["symbolsAllowDownload"] = cfg_.symbolsAllowDownload;
+  s["uiLanguage"] = cfg_.uiLanguage;
   return s;
 }
 
@@ -1086,18 +1090,29 @@ json::Value Controller::Dispatch(const IpcRequest& r, std::string* code, std::st
     const json::Value* w = p.Find("winAFollowsCursor");
     const json::Value* pins = p.Find("taskbarPins");
     const json::Value* d = p.Find("symbolsAllowDownload");
+    const json::Value* lang = p.Find("uiLanguage");
     if ((a && !a->IsBool()) || (w && !w->IsBool()) || (pins && !(pins->IsString() && IsTaskbarPinsMode(pins->AsString()))) || (d && !d->IsBool()))
       return bad("expected booleans {autostart, winAFollowsCursor, symbolsAllowDownload} and taskbarPins \"off\"|\"shared\"|\"separate\"");
-    if (a) {
-      cfg_.autostart = a->AsBool();
-      SetAutostart(cfg_.autostart);
+    if (lang && (!lang->IsString() || !IsUiLanguage(lang->AsString())))
+      return bad("expected uiLanguage \"system\" or a supported language tag");
+    Config next = cfg_;
+    if (a) next.autostart = a->AsBool();
+    if (w) next.winAFollowsCursor = w->AsBool();
+    if (pins) next.taskbarPins = pins->AsString();
+    if (d) next.symbolsAllowDownload = d->AsBool();
+    if (lang) next.uiLanguage = lang->AsString();
+    if (!tt::SaveConfig(ConfigPath(), next)) {
+      Log(kComp, L"setSettings: failed to save configuration");
+      *code = kErrFailed;
+      *msg = "could not save settings";
+      return json::Value();
     }
-    if (w) cfg_.winAFollowsCursor = w->AsBool();
-    if (pins) cfg_.taskbarPins = pins->AsString();
-    if (d) cfg_.symbolsAllowDownload = d->AsBool();
-    SaveConfig();
+    bool languageChanged = next.uiLanguage != cfg_.uiLanguage;
+    cfg_ = std::move(next);
+    if (a) SetAutostart(cfg_.autostart);
     WriteShellState();
     if (pins) Evaluate();  // pins may now need (or no longer need) the shell component / sihost.exe
+    if (languageChanged) UpdateTrayIcon();
     json::Value s = SettingsJson();
     ipc_.Broadcast(NotificationLine("settingsChanged", s));
     return s;
@@ -1394,6 +1409,33 @@ std::wstring Controller::StatusText() const {
             L"TrayTray - 有効", L"TrayTray - activo", L"TrayTray - aktiv");
 }
 
+const wchar_t* Controller::NoticeText() const {
+  switch (notice_) {
+    case Notice::CrashProtection:
+      return Tr(L"Crash protection stopped TrayTray: Explorer restarted repeatedly after injection. Native taskbar "
+                L"restored. Choose Resume TrayTray to try again.",
+                L"崩溃保护已停止 TrayTray：注入后资源管理器反复重启。已回到原生任务栏。选择“继续运行”可重试。",
+                L"クラッシュ保護により TrayTray を停止しました：適用後にエクスプローラーが繰り返し再起動されました。標準のタスクバーに戻しました。「TrayTray を再開」で再試行できます。",
+                L"La protección contra fallos detuvo TrayTray: el Explorador se reinició repetidamente. Se restauró la barra de tareas nativa. Elige Reanudar TrayTray para reintentar.",
+                L"Absturzschutz hat TrayTray gestoppt: Der Explorer wurde wiederholt neu gestartet. Die native Taskleiste wurde wiederhergestellt. Wählen Sie „TrayTray fortsetzen“, um es erneut zu versuchen.");
+    case Notice::EmergencyRestore:
+      return Tr(L"Emergency restore (Ctrl+Alt+Shift+F12): native taskbar restored. Choose Resume TrayTray to re-enable.",
+                L"紧急恢复（Ctrl+Alt+Shift+F12）：已回到原生任务栏。选择“继续运行”可重新启用。",
+                L"緊急復元（Ctrl+Alt+Shift+F12）：標準のタスクバーに戻しました。「TrayTray を再開」で再度有効にできます。",
+                L"Restauración de emergencia (Ctrl+Alt+Shift+F12): barra de tareas nativa restaurada. Elige Reanudar TrayTray para reactivar.",
+                L"Notfallwiederherstellung (Strg+Alt+Umschalt+F12): Native Taskleiste wiederhergestellt. Wählen Sie „TrayTray fortsetzen“ zum Reaktivieren.");
+    case Notice::HotkeyUnavailable:
+      return Tr(L"The emergency hotkey Ctrl+Alt+Shift+F12 is taken by another app. Use 'traytray.exe --restore'.",
+                L"紧急热键 Ctrl+Alt+Shift+F12 已被其他应用占用。请使用“traytray.exe --restore”。",
+                L"緊急ホットキー Ctrl+Alt+Shift+F12 は別のアプリが使用中です。'traytray.exe --restore' を使用してください。",
+                L"La tecla de emergencia Ctrl+Alt+Shift+F12 está en uso por otra aplicación. Usa 'traytray.exe --restore'.",
+                L"Der Notfall-Hotkey Strg+Alt+Umschalt+F12 wird von einer anderen App verwendet. Nutzen Sie 'traytray.exe --restore'.");
+    case Notice::None:
+      return L"";
+  }
+  return L"";
+}
+
 void Controller::AddTrayIcon() {
   NOTIFYICONDATAW nid{sizeof(nid)};
   nid.hWnd = wnd_;
@@ -1512,7 +1554,7 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
   if (msg == taskbarCreated_ && taskbarCreated_) {
     Log(kComp, L"TaskbarCreated");
     AddTrayIcon();
-    if (!notice_.empty()) Balloon(L"TrayTray", notice_);
+    if (notice_ != Notice::None) Balloon(L"TrayTray", NoticeText());
     Evaluate();
     return 0;
   }
@@ -1538,14 +1580,14 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
       return 0;
     case WM_APP_RESTORE_DONE:
       restoreBusy_ = false;
-      if (wp == 1) Balloon(L"TrayTray", notice_);
+      if (wp == 1) Balloon(L"TrayTray", NoticeText());
       UpdateTrayIcon();
       NotifyStateSoon();
       return 0;
     case WM_APP_TRIP_DONE:
       Balloon(Tr(L"TrayTray crash protection", L"TrayTray 崩溃保护", L"TrayTray クラッシュ保護",
                  L"Protección contra fallos de TrayTray", L"TrayTray-Absturzschutz"),
-              notice_);
+              NoticeText());
       NotifyStateSoon();
       return 0;
     case WM_APP_UPDATE:
@@ -1556,7 +1598,7 @@ LRESULT Controller::WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
       injectionGate_->Cancel();
       tripped_ = false;
       quickDeaths_.clear();
-      notice_.clear();
+      notice_ = Notice::None;
       for (auto& t : targets_) t.attempted = false;
       WriteShellState();
       Evaluate();
@@ -1667,11 +1709,7 @@ int Controller::Run() {
 
   if (!RegisterHotKey(wnd_, kHotkeyId, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_F12)) {
     Log(kComp, L"WARNING: RegisterHotKey(Ctrl+Alt+Shift+F12) failed: %u; use traytray.exe --restore", GetLastError());
-    notice_ = Tr(L"The emergency hotkey Ctrl+Alt+Shift+F12 is taken by another app. Use 'traytray.exe --restore'.",
-                 L"紧急热键 Ctrl+Alt+Shift+F12 已被其他应用占用。请使用“traytray.exe --restore”。",
-                 L"緊急ホットキー Ctrl+Alt+Shift+F12 は別のアプリが使用中です。'traytray.exe --restore' を使用してください。",
-                 L"La tecla de emergencia Ctrl+Alt+Shift+F12 está en uso por otra aplicación. Usa 'traytray.exe --restore'.",
-                 L"Der Notfall-Hotkey Strg+Alt+Umschalt+F12 wird von einer anderen App verwendet. Nutzen Sie 'traytray.exe --restore'.");
+    notice_ = Notice::HotkeyUnavailable;
   }
 
   if (!icons_.Open()) Log(kComp, L"WARNING: cannot open HKCU\\%s", kNotifyIconSettingsKey);
@@ -1684,7 +1722,7 @@ int Controller::Run() {
 
   RefreshMonitors();  // writes ShellState + Evaluate()
   AddTrayIcon();
-  if (!notice_.empty()) Balloon(L"TrayTray", notice_);
+  if (notice_ != Notice::None) Balloon(L"TrayTray", NoticeText());
   json::Value lastUpdate;
   if (TakeUpdateResult(&lastUpdate)) ReportUpdateResult(lastUpdate);
   SetTimer(wnd_, T_UPDATE_CLEANUP, 60000, nullptr);  // the updater copy that started us has exited by then

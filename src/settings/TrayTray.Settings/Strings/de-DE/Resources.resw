@@ -106,6 +106,9 @@
   <data name="Autostart_Description" xml:space="preserve"><value>TrayTray bei der Anmeldung automatisch starten.</value></data>
   <data name="WinA_Title" xml:space="preserve"><value>Win+A öffnet Schnelleinstellungen auf dem Monitor unter dem Mauszeiger</value></data>
   <data name="WinA_Description" xml:space="preserve"><value>Gilt, wenn dieser Monitor einen Infobereich zeigt; sonst wird der erste Monitor mit Infobereich verwendet.</value></data>
+  <data name="Language_Title" xml:space="preserve"><value>Anzeigesprache</value></data>
+  <data name="Language_Description" xml:space="preserve"><value>Wählen Sie die Sprache für TrayTray. Öffnen Sie dieses Fenster erneut, damit die Änderung hier wirksam wird.</value></data>
+  <data name="Language_System" xml:space="preserve"><value>Windows-Sprache verwenden</value></data>
   <data name="Pins_Title" xml:space="preserve"><value>Angeheftete Apps auf anderen Taskleisten</value></data>
   <data name="Pins_Description" xml:space="preserve"><value>Eigene pro Taskleiste: Anheften und Lösen gilt nur für die Taskleiste, auf der Sie es tun, jede Taskleiste behält ihre eigene Reihenfolge, und Sie können eine angeheftete App auf eine andere Taskleiste ziehen, um sie dorthin zu verschieben. Bisher angeheftete Apps bleiben auf der Haupttaskleiste. Fensterschaltflächen folgen weiterhin „Bei Verwendung mehrerer Anzeigen Taskleisten-Apps anzeigen auf“ in den Windows-Einstellungen. Ein Klick auf eine angeheftete App, die bereits läuft, holt ihr Fenster nach vorn; Umschalt+Klick öffnet ein neues Fenster.</value></data>
   <data name="Pins_off" xml:space="preserve"><value>Aus (Windows-Standard)</value></data>
